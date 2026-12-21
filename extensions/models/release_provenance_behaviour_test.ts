@@ -19,7 +19,9 @@ interface FakeCommit {
   /** Merged PRs into main it belongs to. */
   prs?: Array<{ number: number; title: string }>;
   /** Other PRs it is associated with (open, or into another branch). */
-  otherPrs?: Array<{ number: number; title: string; merged: boolean; baseRefName: string }>;
+  otherPrs?: Array<
+    { number: number; title: string; merged: boolean; baseRefName: string }
+  >;
 }
 
 /** The made-up world gh and swamp answer from. */
@@ -36,7 +38,17 @@ interface World {
   /** Commits main has after each base SHA, oldest first, as compare gives them. */
   after: Record<string, FakeCommit[]>;
   /** The release commit's own associations: the release PR and its merge commit. */
-  anchorPrs: Record<string, Array<{ number: number; title: string; mergeCommit: { oid: string }; mergedAt: string }>>;
+  anchorPrs: Record<
+    string,
+    Array<
+      {
+        number: number;
+        title: string;
+        mergeCommit: { oid: string };
+        mergedAt: string;
+      }
+    >
+  >;
   /** What `swamp extension info` says, by extension name. */
   registry: Record<string, string | "not-found" | "error">;
 }
@@ -48,7 +60,11 @@ const manifest = (version: string, name = "@acme/widgets") =>
 
 /** A repo whose published 2026.12.01.1 was set by commit b, with PRs and a lone commit since. */
 function world(overrides: Partial<World> = {}): World {
-  const a: FakeCommit = { sha: sha("a"), subject: "Start", date: "2026-11-20T10:00:00Z" };
+  const a: FakeCommit = {
+    sha: sha("a"),
+    subject: "Start",
+    date: "2026-11-20T10:00:00Z",
+  };
   const b: FakeCommit = {
     sha: sha("b"),
     subject: "Release 2026.12.01.1",
@@ -70,36 +86,87 @@ function world(overrides: Partial<World> = {}): World {
       // From the release commit itself: #13 merged into main while the
       // release branch was open, so it is not after the release.
       [b.sha]: [
-        { sha: sha("1"), subject: "Add a flag", prs: [{ number: 13, title: "Add a flag" }] },
-        { sha: sha("2"), subject: "Merge pull request #13 from acme/flag", prs: [{ number: 13, title: "Add a flag" }] },
-        { sha: sha("c"), subject: "Merge pull request #12 from acme/release", prs: [{ number: 12, title: "Release 2026.12.01.1" }] },
-        { sha: sha("d"), subject: "Fix the parser", prs: [{ number: 14, title: "Fix the parser" }] },
-        { sha: sha("e"), subject: "Merge pull request #14 from acme/fix", prs: [{ number: 14, title: "Fix the parser" }] },
+        {
+          sha: sha("1"),
+          subject: "Add a flag",
+          prs: [{ number: 13, title: "Add a flag" }],
+        },
+        {
+          sha: sha("2"),
+          subject: "Merge pull request #13 from acme/flag",
+          prs: [{ number: 13, title: "Add a flag" }],
+        },
+        {
+          sha: sha("c"),
+          subject: "Merge pull request #12 from acme/release",
+          prs: [{ number: 12, title: "Release 2026.12.01.1" }],
+        },
+        {
+          sha: sha("d"),
+          subject: "Fix the parser",
+          prs: [{ number: 14, title: "Fix the parser" }],
+        },
+        {
+          sha: sha("e"),
+          subject: "Merge pull request #14 from acme/fix",
+          prs: [{ number: 14, title: "Fix the parser" }],
+        },
         { sha: sha("9"), subject: "Tidy the README" },
         {
           sha: sha("8"),
           subject: "Add a list method",
           prs: [{ number: 15, title: "Add a list method" }],
-          otherPrs: [{ number: 16, title: "Stacked on 15", merged: false, baseRefName: "main" }],
+          otherPrs: [{
+            number: 16,
+            title: "Stacked on 15",
+            merged: false,
+            baseRefName: "main",
+          }],
         },
-        { sha: sha("f"), subject: "Merge pull request #15 from acme/list", prs: [{ number: 15, title: "Add a list method" }] },
+        {
+          sha: sha("f"),
+          subject: "Merge pull request #15 from acme/list",
+          prs: [{ number: 15, title: "Add a list method" }],
+        },
       ],
       // From the release PR's merge commit: what main has after the release.
       [sha("c")]: [
-        { sha: sha("d"), subject: "Fix the parser", prs: [{ number: 14, title: "Fix the parser" }] },
-        { sha: sha("e"), subject: "Merge pull request #14 from acme/fix", prs: [{ number: 14, title: "Fix the parser" }] },
+        {
+          sha: sha("d"),
+          subject: "Fix the parser",
+          prs: [{ number: 14, title: "Fix the parser" }],
+        },
+        {
+          sha: sha("e"),
+          subject: "Merge pull request #14 from acme/fix",
+          prs: [{ number: 14, title: "Fix the parser" }],
+        },
         { sha: sha("9"), subject: "Tidy the README" },
         {
           sha: sha("8"),
           subject: "Add a list method",
           prs: [{ number: 15, title: "Add a list method" }],
-          otherPrs: [{ number: 16, title: "Stacked on 15", merged: false, baseRefName: "main" }],
+          otherPrs: [{
+            number: 16,
+            title: "Stacked on 15",
+            merged: false,
+            baseRefName: "main",
+          }],
         },
-        { sha: sha("f"), subject: "Merge pull request #15 from acme/list", prs: [{ number: 15, title: "Add a list method" }] },
+        {
+          sha: sha("f"),
+          subject: "Merge pull request #15 from acme/list",
+          prs: [{ number: 15, title: "Add a list method" }],
+        },
       ],
     },
     anchorPrs: {
-      [b.sha]: [{ number: 12, title: "Release 2026.12.01.1", mergeCommit: { oid: sha("c") }, mergedAt: "2026-12-01T12:00:00Z" }],
+      [b.sha]: [{
+        number: 12,
+        title: "Release 2026.12.01.1",
+        mergeCommit: { oid: sha("c") },
+        mergedAt: "2026-12-01T12:00:00Z",
+      }],
     },
     registry: { "@acme/widgets": "2026.12.01.1" },
     ...overrides,
@@ -117,20 +184,33 @@ const ok = (value: unknown): CliResult => ({
 function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
   const commits = new Map<string, FakeCommit>();
   for (const c of w.manifestHistory) commits.set(c.sha, c);
-  for (const list of Object.values(w.after)) for (const c of list) commits.set(c.sha, c);
+  for (const list of Object.values(w.after)) {
+    for (const c of list) commits.set(c.sha, c);
+  }
   return (program, args) => {
     calls.push([program, args]);
     if (program === "swamp") {
       const name = args[2];
       const v = w.registry[name];
+      // swamp writes its errors to stderr, as JSON, and nothing to stdout.
       if (v === "error") {
-        return Promise.resolve({ code: 1, stdout: '{"error":"Not signed in."}', stderr: "", timedOut: false });
+        return Promise.resolve({
+          code: 1,
+          stdout: "",
+          stderr:
+            '{\n  "error": "Not signed in.",\n  "code": "auth_gate_blocked"\n}\n',
+          timedOut: false,
+        });
       }
       if (v === undefined || v === "not-found") {
         return Promise.resolve({
           code: 1,
-          stdout: JSON.stringify({ error: `Extension ${name} not found in the registry.` }),
-          stderr: "",
+          stdout: "",
+          stderr: JSON.stringify(
+            { error: `Extension ${name} not found in the registry.` },
+            null,
+            2,
+          ) + "\n",
           timedOut: false,
         });
       }
@@ -142,7 +222,10 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
         if (!w.exists) {
           return Promise.resolve({
             code: 1,
-            stdout: JSON.stringify({ data: { repository: null }, errors: [{ type: "NOT_FOUND" }] }),
+            stdout: JSON.stringify({
+              data: { repository: null },
+              errors: [{ type: "NOT_FOUND" }],
+            }),
             stderr: "gh: Could not resolve to a Repository",
             timedOut: false,
           });
@@ -155,28 +238,43 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
                   target: {
                     oid: w.mainSha,
                     statusCheckRollup: w.ci ? { state: w.ci } : null,
-                    manifestHistory: { nodes: w.manifestHistory.map((c) => ({ oid: c.sha })) },
+                    manifestHistory: {
+                      nodes: w.manifestHistory.map((c) => ({ oid: c.sha })),
+                    },
                   },
                 }
                 : null,
-              manifest: w.manifests[w.mainSha] ? { text: w.manifests[w.mainSha] } : null,
+              manifest: w.manifests[w.mainSha]
+                ? { text: w.manifests[w.mainSha] }
+                : null,
             },
           },
         }));
       }
       if (q.includes("expression:") || q.includes("associatedPullRequests")) {
         const repository: Record<string, unknown> = {};
-        for (const m of q.matchAll(/(v\d+): object\(expression: "([0-9a-f]+):manifest\.yaml"\)/g)) {
+        for (
+          const m of q.matchAll(
+            /(v\d+): object\(expression: "([0-9a-f]+):manifest\.yaml"\)/g,
+          )
+        ) {
           const text = w.manifests[m[2]];
           repository[m[1]] = text === undefined ? null : { text };
         }
         for (const m of q.matchAll(/(c\d+): object\(oid: "([0-9a-f]+)"\)/g)) {
           const c = commits.get(m[2]);
-          const merged = (w.anchorPrs[m[2]] ?? c?.prs ?? []).map((p) => ({ ...p, mergeCommit: "mergeCommit" in p ? p.mergeCommit : null, merged: true, baseRefName: "main" }));
+          const merged = (w.anchorPrs[m[2]] ?? c?.prs ?? []).map((p) => ({
+            ...p,
+            mergeCommit: "mergeCommit" in p ? p.mergeCommit : null,
+            merged: true,
+            baseRefName: "main",
+          }));
           repository[m[1]] = {
             messageHeadline: c?.subject,
             committedDate: c?.date ?? "2026-12-02T00:00:00Z",
-            associatedPullRequests: { nodes: [...merged, ...(c?.otherPrs ?? [])] },
+            associatedPullRequests: {
+              nodes: [...merged, ...(c?.otherPrs ?? [])],
+            },
           };
         }
         return Promise.resolve(ok({ data: { repository } }));
@@ -185,9 +283,16 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
     }
     const path = args[1];
     if (path.includes("/git/trees/")) {
-      return Promise.resolve(ok({ tree: w.files.map((p) => ({ path: p, type: "blob" })), truncated: false }));
+      return Promise.resolve(
+        ok({
+          tree: w.files.map((p) => ({ path: p, type: "blob" })),
+          truncated: false,
+        }),
+      );
     }
-    const cmp = path.match(/\/compare\/([0-9a-f]+)\.\.\.([0-9a-f]+)\?per_page=100&page=(\d+)$/);
+    const cmp = path.match(
+      /\/compare\/([0-9a-f]+)\.\.\.([0-9a-f]+)\?per_page=100&page=(\d+)$/,
+    );
     if (cmp) {
       const list = w.after[cmp[1]] ?? [];
       const page = Number(cmp[3]);
@@ -195,7 +300,10 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
         total_commits: list.length,
         commits: list.slice((page - 1) * 100, page * 100).map((c) => ({
           sha: c.sha,
-          commit: { message: `${c.subject}\n\nbody`, committer: { date: c.date ?? "2026-12-02T00:00:00Z" } },
+          commit: {
+            message: `${c.subject}\n\nbody`,
+            committer: { date: c.date ?? "2026-12-02T00:00:00Z" },
+          },
         })),
       }));
     }
@@ -203,17 +311,27 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
   };
 }
 
-async function report(w: World, repo = "acme/widgets"): Promise<{ r: Report; calls: Array<[string, string[]]> }> {
+async function report(
+  w: World,
+  repo = "acme/widgets",
+): Promise<{ r: Report; calls: Array<[string, string[]]> }> {
   const calls: Array<[string, string[]]> = [];
   const r = await runWith({ repo }, fakeCli(w, calls));
-  assertEquals(ReportSchema.safeParse(r).success, true, "the report has the result's shape");
+  assertEquals(
+    ReportSchema.safeParse(r).success,
+    true,
+    "the report has the result's shape",
+  );
   return { r, calls };
 }
 
 /** The recipe tag of the recipe workflow, as the router reads it. */
 async function recipeTag() {
   const text = await Deno.readTextFile(
-    new URL("../../workflows/workflow-release-provenance-recipe.yaml", import.meta.url),
+    new URL(
+      "../../workflows/workflow-release-provenance-recipe.yaml",
+      import.meta.url,
+    ),
   );
   const wf = parse(text) as { tags: { puddlerouterRecipe: string } };
   return JSON.parse(wf.tags.puddlerouterRecipe) as {
@@ -231,7 +349,9 @@ async function answer(r: Report): Promise<string> {
   const fill = (t: string, data: Record<string, unknown>) =>
     t.replace(/\{([\w.]+)\}/g, (_w, p: string) => {
       let v: unknown = data;
-      for (const k of p.split(".")) v = (v as Record<string, unknown> | null)?.[k];
+      for (const k of p.split(".")) {
+        v = (v as Record<string, unknown> | null)?.[k];
+      }
       return v === undefined || v === null ? "" : String(v);
     });
   const items = [r] as unknown as Array<Record<string, unknown>>;
@@ -249,23 +369,41 @@ Deno.test("AC1: names the published version, the commit that set it and each lat
   assertEquals(r.releasedCommit?.date, "2026-12-01");
   assertEquals(r.releasedCommit?.subject, "Release 2026.12.01.1");
   const prs = r.since.filter((i) => i.kind === "pr");
-  assertEquals(prs.map((p) => [p.number, p.title]), [[15, "Add a list method"], [14, "Fix the parser"]]);
-  assertEquals(prs.map((p) => p.line), ["#15 Add a list method", "#14 Fix the parser"]);
+  assertEquals(prs.map((p) => [p.number, p.title]), [
+    [15, "Add a list method"],
+    [14, "Fix the parser"],
+  ]);
+  assertEquals(prs.map((p) => p.line), [
+    "#15 Add a list method",
+    "#14 Fix the parser",
+  ]);
 });
 
 Deno.test("AC1: a PR that merged while the release branch was open counts as released", async () => {
   const { r, calls } = await report(world());
   const numbers = r.since.filter((i) => i.kind === "pr").map((i) => i.number);
-  assert(!numbers.includes(13), "#13 merged into main before the release PR did");
+  assert(
+    !numbers.includes(13),
+    "#13 merged into main before the release PR did",
+  );
   assertEquals(r.releasePr, 12);
-  const compares = calls.filter(([, a]) => a[1]?.includes("/compare/")).map(([, a]) => a[1]);
-  assert(compares.length > 0 && compares.every((p) => p.includes(`/compare/${sha("c")}...`)), compares.join(" "));
+  const compares = calls.filter(([, a]) => a[1]?.includes("/compare/")).map((
+    [, a],
+  ) => a[1]);
+  assert(
+    compares.length > 0 &&
+      compares.every((p) => p.includes(`/compare/${sha("c")}...`)),
+    compares.join(" "),
+  );
 });
 
 Deno.test("AC1: the release's own PR and open or unmerged PRs are not listed", async () => {
   const { r } = await report(world());
   const numbers = r.since.filter((i) => i.kind === "pr").map((i) => i.number);
-  assert(!numbers.includes(12), "the PR that holds the release commit is the release");
+  assert(
+    !numbers.includes(12),
+    "the PR that holds the release commit is the release",
+  );
   assert(!numbers.includes(16), "an unmerged PR is not a merged PR on main");
 });
 
@@ -286,16 +424,22 @@ Deno.test("AC1: the answer gives the version and its commit, then each PR and co
 Deno.test("AC2: a commit after the release that belongs to no PR is listed by short SHA and subject", async () => {
   const { r } = await report(world());
   const lone = r.since.filter((i) => i.kind === "commit");
-  assertEquals(lone.map((c) => [c.sha, c.subject, c.line]), [[sha("9"), "Tidy the README", "9999999 Tidy the README"]]);
+  assertEquals(lone.map((c) => [c.sha, c.subject, c.line]), [[
+    sha("9"),
+    "Tidy the README",
+    "9999999 Tidy the README",
+  ]]);
 });
 
 Deno.test("AC2: commits that belong to a PR, its merge commit included, are not listed on their own", async () => {
   const { r } = await report(world());
   const shas = r.since.filter((i) => i.kind === "commit").map((c) => c.sha);
-  for (const c of ["1", "2", "c", "d", "e", "8", "f"]) assert(!shas.includes(sha(c)), c);
+  for (const c of ["1", "2", "c", "d", "e", "8", "f"]) {
+    assert(!shas.includes(sha(c)), c);
+  }
 });
 
-Deno.test("AC3: with nothing after the released commit the answer is \"Everything on main is released.\"", async () => {
+Deno.test('AC3: with nothing after the released commit the answer is "Everything on main is released."', async () => {
   const w = world({ mainSha: sha("c"), after: { [sha("c")]: [] } });
   w.manifests[sha("c")] = manifest("2026.12.01.1");
   const { r } = await report(w);
@@ -304,7 +448,11 @@ Deno.test("AC3: with nothing after the released commit the answer is \"Everythin
   assertEquals((await recipeTag()).empty, "Everything on main is released.");
   assertEquals(r.text, "Everything on main is released.");
   assertEquals(await answer(r), "Everything on main is released.");
-  assertEquals(r.version, "2026.12.01.1", "the stored result still names the version");
+  assertEquals(
+    r.version,
+    "2026.12.01.1",
+    "the stored result still names the version",
+  );
   assertEquals(r.releasedCommit?.shortSha, "bbbbbbb");
 });
 
@@ -312,7 +460,10 @@ Deno.test("AC4: an extension never published is reported as such", async () => {
   const { r } = await report(world({ registry: {} }));
   assertEquals(r.status, "never-published");
   assertEquals(r.since, []);
-  assertEquals(await answer(r), "acme/widgets\n@acme/widgets has never been published to the registry.");
+  assertEquals(
+    await answer(r),
+    "acme/widgets\n@acme/widgets has never been published to the registry.",
+  );
 });
 
 Deno.test("AC4: a repo with no manifest.yaml at the root is reported as such", async () => {
@@ -320,12 +471,26 @@ Deno.test("AC4: a repo with no manifest.yaml at the root is reported as such", a
   delete w.manifests[w.mainSha];
   const { r, calls } = await report(w);
   assertEquals(r.status, "no-manifest");
-  assertEquals(await answer(r), "acme/widgets\nNot supported: there is no manifest.yaml at the root of main.");
-  assert(!calls.some(([p]) => p === "swamp"), "nothing is asked of the registry");
+  assertEquals(
+    await answer(r),
+    "acme/widgets\nNot supported: there is no manifest.yaml at the root of main.",
+  );
+  assert(
+    !calls.some(([p]) => p === "swamp"),
+    "nothing is asked of the registry",
+  );
 });
 
 Deno.test("AC4: a repo with several manifests is reported as not supported", async () => {
-  const { r } = await report(world({ files: ["manifest.yaml", "packs/a/manifest.yaml", "packs/b/manifest.yaml"] }));
+  const { r } = await report(
+    world({
+      files: [
+        "manifest.yaml",
+        "packs/a/manifest.yaml",
+        "packs/b/manifest.yaml",
+      ],
+    }),
+  );
   assertEquals(r.status, "several-manifests");
   assertEquals(
     await answer(r),
@@ -336,14 +501,22 @@ Deno.test("AC4: a repo with several manifests is reported as not supported", asy
 Deno.test("AC4: a repository GitHub doesn't know, or one with no main, is reported as such", async () => {
   const missing = await report(world({ exists: false }), "acme/nothing");
   assertEquals(missing.r.status, "not-found");
-  assertEquals(await answer(missing.r), "acme/nothing\nGitHub has no repository acme/nothing that gh can see.");
+  assertEquals(
+    await answer(missing.r),
+    "acme/nothing\nGitHub has no repository acme/nothing that gh can see.",
+  );
   const noMain = await report(world({ hasMain: false }));
   assertEquals(noMain.r.status, "no-main");
-  assertEquals(await answer(noMain.r), "acme/widgets\nThe repository has no main branch.");
+  assertEquals(
+    await answer(noMain.r),
+    "acme/widgets\nThe repository has no main branch.",
+  );
 });
 
 Deno.test("AC4: a published version no manifest commit on main has is reported, not guessed", async () => {
-  const { r } = await report(world({ registry: { "@acme/widgets": "2026.12.05.1" } }));
+  const { r } = await report(
+    world({ registry: { "@acme/widgets": "2026.12.05.1" } }),
+  );
   assertEquals(r.status, "version-not-on-main");
   assertEquals(
     await answer(r),
@@ -353,14 +526,20 @@ Deno.test("AC4: a published version no manifest commit on main has is reported, 
 
 Deno.test("AC4: a registry error other than not found fails the run rather than saying never published", async () => {
   await assertRejects(
-    () => runWith({ repo: "acme/widgets" }, fakeCli(world({ registry: { "@acme/widgets": "error" } }), [])),
+    () =>
+      runWith(
+        { repo: "acme/widgets" },
+        fakeCli(world({ registry: { "@acme/widgets": "error" } }), []),
+      ),
     Error,
     "Not signed in.",
   );
 });
 
 Deno.test("AC5: it only reads: every call is a gh GET, a GraphQL query or swamp extension info", async () => {
-  for (const w of [world(), world({ registry: {} }), world({ exists: false })]) {
+  for (
+    const w of [world(), world({ registry: {} }), world({ exists: false })]
+  ) {
     const { calls } = await report(w);
     assert(calls.length > 0);
     for (const [program, args] of calls) {
@@ -371,15 +550,28 @@ Deno.test("AC5: it only reads: every call is a gh GET, a GraphQL query or swamp 
       }
       assertEquals(program, "gh");
       assertEquals(args[0], "api");
-      assert(!args.some((a) => /^(-X|--method)$/.test(a) || /^--method=/.test(a)), args.join(" "));
+      assert(
+        !args.some((a) => /^(-X|--method)$/.test(a) || /^--method=/.test(a)),
+        args.join(" "),
+      );
       assert(!args.some((a) => /^(--input|-i)$/.test(a)), args.join(" "));
       if (args[1] === "graphql") {
-        const q = args.find((x) => x.startsWith("query="))!.slice(6).trimStart();
+        const q = args.find((x) => x.startsWith("query="))!.slice(6)
+          .trimStart();
         assert(q.startsWith("query"), "a GraphQL query, never a mutation");
         assert(!/\bmutation\b/.test(q));
-        for (const a of args.slice(2)) assert(/^(-f|-F|query=.*|owner=.*|name=.*)$/s.test(a), a);
+        for (const a of args.slice(2)) {
+          assert(
+            /^(-f|-F|query=.*|owner=.*|name=.*)$/s.test(a),
+            a,
+          );
+        }
       } else {
-        assertEquals(args.length, 2, "a REST read with no fields, which gh sends as GET");
+        assertEquals(
+          args.length,
+          2,
+          "a REST read with no fields, which gh sends as GET",
+        );
       }
     }
   }
@@ -387,7 +579,18 @@ Deno.test("AC5: it only reads: every call is a gh GET, a GraphQL query or swamp 
 
 Deno.test("an owner/name that isn't one is refused before anything runs", async () => {
   const calls: Array<[string, string[]]> = [];
-  await assertRejects(() => runWith({ repo: "not a repo" }, fakeCli(world(), calls)), Error, "owner/name");
+  for (const repo of ["acme/..", "acme/.", "../acme", "acme/x/y"]) {
+    await assertRejects(
+      () => runWith({ repo }, fakeCli(world(), calls)),
+      Error,
+      "owner/name",
+    );
+  }
+  await assertRejects(
+    () => runWith({ repo: "not a repo" }, fakeCli(world(), calls)),
+    Error,
+    "owner/name",
+  );
   assertEquals(calls, []);
 });
 
@@ -401,7 +604,11 @@ Deno.test("main's CI result: passed, failed, still running or none", async () =>
   };
   for (const [state, result] of Object.entries(lines)) {
     const { r } = await report(world({ ci: state }));
-    assertEquals(r.text.split("\n").at(-1), `Main's latest CI result: ${result} (fffffff).`, state);
+    assertEquals(
+      r.text.split("\n").at(-1),
+      `Main's latest CI result: ${result} (fffffff).`,
+      state,
+    );
   }
   const { r } = await report(world({ ci: null }));
   assertEquals(r.ci?.result, "none");
@@ -424,18 +631,29 @@ Deno.test("the released commit is the newest that set the version, not a later m
 
 Deno.test("the manifest's name and version are read from its top level", () => {
   assertEquals(
-    manifestFields('manifestVersion: 1\nname: "@acme/x"\nversion: 2026.12.01.1 # note\nlabels:\n  - name: no\n'),
+    manifestFields(
+      'manifestVersion: 1\nname: "@acme/x"\nversion: 2026.12.01.1 # note\nlabels:\n  - name: no\n',
+    ),
     { name: "@acme/x", version: "2026.12.01.1" },
   );
-  assertEquals(manifestFields("name: '@acme/y'\nversion: \"1\"\n"), { name: "@acme/y", version: "1" });
-  assertEquals(manifestFields("description: none\n"), { name: null, version: null });
+  assertEquals(manifestFields("name: '@acme/y'\nversion: \"1\"\n"), {
+    name: "@acme/y",
+    version: "1",
+  });
+  assertEquals(manifestFields("description: none\n"), {
+    name: null,
+    version: null,
+  });
 });
 
 Deno.test("recipe: both agreed phrases match and pass the repo", async () => {
   const tag = await recipeTag();
   const re = new RegExp(`^(?:${tag.pattern})$`, "i");
   const cases: Array<[string, string]> = [
-    ["what is unreleased in puddle-works/puddleworks-factory", "puddle-works/puddleworks-factory"],
+    [
+      "what is unreleased in puddle-works/puddleworks-factory",
+      "puddle-works/puddleworks-factory",
+    ],
     ["unreleased changes in puddle-works/capture", "puddle-works/capture"],
   ];
   for (const [phrase, repo] of cases) {
@@ -466,7 +684,9 @@ Deno.test("AC1: more than 20 PRs after the release all appear in the answer", as
   }));
   const { r } = await report(world({ after: { [sha("c")]: prs } }));
   const text = await answer(r);
-  for (let i = 0; i < 25; i++) assert(text.includes(`#${100 + i} Change ${i}`), `#${100 + i}`);
+  for (let i = 0; i < 25; i++) {
+    assert(text.includes(`#${100 + i} Change ${i}`), `#${100 + i}`);
+  }
   assert(!text.includes("more"), "nothing is cut");
 });
 
@@ -475,17 +695,33 @@ Deno.test("AC4: a truncated file list or a version set over 100 manifest changes
   const w = world();
   const cli = fakeCli(w, calls);
   const truncated: Cli = (p, a) =>
-    a[1]?.includes("/git/trees/") ? Promise.resolve(ok({ tree: [{ path: "manifest.yaml", type: "blob" }], truncated: true })) : cli(p, a);
+    a[1]?.includes("/git/trees/")
+      ? Promise.resolve(
+        ok({
+          tree: [{ path: "manifest.yaml", type: "blob" }],
+          truncated: true,
+        }),
+      )
+      : cli(p, a);
   const t = await runWith({ repo: "acme/widgets" }, truncated);
   assertEquals(t.status, "too-large");
-  const old = world({ manifestHistory: Array.from({ length: 100 }, (_, i) => ({ sha: (i + 1).toString(16).padStart(40, "0"), subject: "x" })) });
-  for (const c of old.manifestHistory) old.manifests[c.sha] = manifest("2026.12.01.1");
+  const old = world({
+    manifestHistory: Array.from(
+      { length: 100 },
+      (_, i) => ({ sha: (i + 1).toString(16).padStart(40, "0"), subject: "x" }),
+    ),
+  });
+  for (const c of old.manifestHistory) {
+    old.manifests[c.sha] = manifest("2026.12.01.1");
+  }
   const more: Cli = async (p, a) => {
     const res = await fakeCli(old, [])(p, a);
     const q = a.find((x) => x.startsWith("query="));
     if (!q?.includes("manifestHistory:")) return res;
     const body = JSON.parse(res.stdout);
-    body.data.repository.main.target.manifestHistory.pageInfo = { hasNextPage: true };
+    body.data.repository.main.target.manifestHistory.pageInfo = {
+      hasNextPage: true,
+    };
     return ok(body);
   };
   const o = await runWith({ repo: "acme/widgets" }, more);

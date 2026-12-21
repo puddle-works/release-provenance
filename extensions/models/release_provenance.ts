@@ -175,12 +175,19 @@ async function publishedVersion(
   name: string,
 ): Promise<string | null> {
   const r = await cli("swamp", ["extension", "info", name, "--json"]);
-  let body: { latestVersion?: string | null; error?: string } = {};
-  try {
-    body = JSON.parse(r.stdout);
-  } catch {
-    // Not JSON: reported below.
-  }
+  // swamp prints the answer on stdout, and an error as JSON on stderr.
+  const parse = (
+    text: string,
+  ): { latestVersion?: string | null; error?: string } => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return {};
+    }
+  };
+  const body = r.code === 0
+    ? parse(r.stdout)
+    : { ...parse(r.stdout), ...parse(r.stderr) };
   if (r.code === 0 && body.latestVersion !== undefined) {
     return body.latestVersion || null;
   }
@@ -300,7 +307,7 @@ async function manifestDetails(
  */
 export async function runWith(args: RunArgs, cli: Cli): Promise<Report> {
   const m = args.repo.match(REPO);
-  if (!m) {
+  if (!m || m[2] === "." || m[2] === "..") {
     throw new Error(
       `repo must be owner/name, like puddle-works/puddleworks-factory, not "${args.repo}"`,
     );
