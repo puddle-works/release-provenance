@@ -12,7 +12,8 @@
         "recipe: both agreed phrases match and pass the repo",
         "the released commit is judged by its own parents, not by the next manifest change in GitHub's list",
         "AC1 and AC3: with branches interleaved, the PRs after the commit that set the version are still listed",
-        "AC1: a later PR the released commit also belongs to is still listed"
+        "AC1: a later PR the released commit also belongs to is still listed",
+        "AC1: an extension name with more than two parts is looked up"
       ]
     },
     {

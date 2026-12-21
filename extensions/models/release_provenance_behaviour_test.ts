@@ -745,6 +745,19 @@ Deno.test("AC4: a GitHub error other than an unknown repository fails the run", 
   }
 });
 
+Deno.test("AC1: an extension name with more than two parts is looked up", async () => {
+  const w = world({ registry: { "@acme/aws/widgets": "2026.12.01.1" } });
+  for (const k of Object.keys(w.manifests)) {
+    w.manifests[k] = w.manifests[k].replace(
+      "@acme/widgets",
+      "@acme/aws/widgets",
+    );
+  }
+  const { r } = await report(w);
+  assertEquals(r.status, "unreleased");
+  assertEquals(r.extension, "@acme/aws/widgets");
+});
+
 Deno.test("AC4: a manifest whose name is not an extension name is not looked up", async () => {
   const calls: Array<[string, string[]]> = [];
   const w = world();
@@ -865,5 +878,10 @@ Deno.test("AC4: a truncated file list or a version set over 100 manifest changes
   };
   const o = await runWith({ repo: "acme/widgets" }, more);
   assertEquals(o.status, "too-large");
-  assert(o.text.includes("more than 100 manifest.yaml changes ago"), o.text);
+  assert(
+    o.text.includes(
+      "none of the newest 100 manifest.yaml changes on main set it",
+    ),
+    o.text,
+  );
 });

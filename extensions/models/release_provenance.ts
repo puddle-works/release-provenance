@@ -107,8 +107,9 @@ export const ALL_RELEASED = "Everything on main is released.";
 
 const REPO = /^([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9._-]{1,100})$/;
 
-/** An extension's name, as the registry has it: @collective/name. */
-const EXTENSION = /^@[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/** An extension's name, as the registry has it: @collective/name, or with more parts (@collective/group/name). */
+const EXTENSION =
+  /^@[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)+$/;
 
 /** The most commits after the release that are read (10 pages of compare). */
 export const MAX_COMMITS = 1000;
@@ -467,7 +468,7 @@ export async function runWith(args: RunArgs, cli: Cli): Promise<Report> {
     return note(
       repo,
       "too-large",
-      `Not checked: ${extension} ${version} was set more than ${MANIFEST_HISTORY} manifest.yaml changes ago on main.`,
+      `Not checked: ${extension} ${version} is published, but none of the newest ${MANIFEST_HISTORY} manifest.yaml changes on main set it.`,
       { extension, version, ci },
     );
   }
