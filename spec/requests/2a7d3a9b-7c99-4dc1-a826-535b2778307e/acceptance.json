@@ -1,0 +1,54 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: names the published version, the commit that set it and each later merged PR by number and title",
+        "AC1: a PR that merged while the release branch was open counts as released",
+        "AC1: the release's own PR and open or unmerged PRs are not listed",
+        "AC1: the answer gives the version and its commit, then each PR and commit, then main's CI result",
+        "AC1: more than 20 PRs after the release all appear in the answer",
+        "the released commit is the newest that set the version, not a later manifest edit that kept it",
+        "recipe: both agreed phrases match and pass the repo",
+        "the released commit is judged by its own parents, not by the next manifest change in GitHub's list",
+        "AC1 and AC3: with branches interleaved, the PRs after the commit that set the version are still listed",
+        "AC1: a later PR the released commit also belongs to is still listed"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: a commit after the release that belongs to no PR is listed by short SHA and subject",
+        "AC2: commits that belong to a PR, its merge commit included, are not listed on their own",
+        "more than 100 commits after the release are read page by page"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: with nothing after the released commit the answer is \"Everything on main is released.\"",
+        "AC1 and AC3: with branches interleaved, the PRs after the commit that set the version are still listed"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: an extension never published is reported as such",
+        "AC4: a repo with no manifest.yaml at the root is reported as such",
+        "AC4: a repo with several manifests is reported as not supported",
+        "AC4: a repository GitHub doesn't know, or one with no main, is reported as such",
+        "AC4: a published version no manifest commit on main has is reported, not guessed",
+        "AC4: a registry error other than not found fails the run rather than saying never published",
+        "AC4: a truncated file list or a version set over 100 manifest changes ago is reported, not guessed",
+        "AC4: a GitHub error other than an unknown repository fails the run",
+        "AC4: a manifest whose name is not an extension name is not looked up"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: it only reads: every call is a gh GET, a GraphQL query or swamp extension info"
+      ]
+    }
+  ]
+}

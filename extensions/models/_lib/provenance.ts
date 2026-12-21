@@ -28,18 +28,22 @@ export function manifestFields(
 
 /**
  * The newest commit that set `version`: among the commits that changed
- * manifest.yaml, newest first, the newest one with that version whose next
- * older one has another version (or is the first). A later commit that edited
- * the manifest but kept the version did not set it. Null when none has it.
+ * manifest.yaml, newest first, the newest one with that version that none of
+ * its parents has (`parents` are the versions in its parents' manifest.yaml,
+ * null where a parent has none). A commit that edited the manifest but kept
+ * the version, or merged in a branch that had it, did not set it. Each commit
+ * is judged by its own parents, because GitHub lists the changes by date, and
+ * with branches the next one in the list may be on another branch. Null when
+ * none set it.
  */
 export function findReleasedCommit(
-  history: Array<{ sha: string; version: string | null }>,
+  history: Array<
+    { sha: string; version: string | null; parents: Array<string | null> }
+  >,
   version: string,
 ): string | null {
-  for (let i = 0; i < history.length; i++) {
-    if (history[i].version !== version) continue;
-    const older = history[i + 1];
-    if (!older || older.version !== version) return history[i].sha;
+  for (const c of history) {
+    if (c.version === version && !c.parents.includes(version)) return c.sha;
   }
   return null;
 }

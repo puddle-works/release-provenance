@@ -53,8 +53,9 @@ Main's latest CI result: passed (fffffff).
 How it decides:
 
 - The published version is the registry's latest. The commit that set it is
-  the newest commit on main that changed `manifest.yaml`'s `version:` to it;
-  a later manifest edit that kept the version did not set it.
+  the newest commit on main whose `manifest.yaml` has that `version:` and
+  whose parents' don't; a later manifest edit that kept the version, or a
+  merge that brought it in from another branch, did not set it.
 - If that commit belongs to a PR merged into main, the comparison starts at
   that PR's merge commit, so PRs that merged while the release branch was
   open count as released. Everything main has after that is listed, newest

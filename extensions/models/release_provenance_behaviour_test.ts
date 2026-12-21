@@ -16,6 +16,8 @@ interface FakeCommit {
   sha: string;
   subject: string;
   date?: string;
+  /** Its parents; by default, the next older entry of manifestHistory. */
+  parents?: string[];
   /** Merged PRs into main it belongs to. */
   prs?: Array<{ number: number; title: string }>;
   /** Other PRs it is associated with (open, or into another branch). */
@@ -187,6 +189,13 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
   for (const list of Object.values(w.after)) {
     for (const c of list) commits.set(c.sha, c);
   }
+  const parentsOf = (s: string): string[] => {
+    const c = commits.get(s);
+    if (c?.parents) return c.parents;
+    const i = w.manifestHistory.findIndex((h) => h.sha === s);
+    const older = i >= 0 ? w.manifestHistory[i + 1] : undefined;
+    return older ? [older.sha] : [];
+  };
   return (program, args) => {
     calls.push([program, args]);
     if (program === "swamp") {
@@ -259,6 +268,15 @@ function fakeCli(w: World, calls: Array<[string, string[]]>): Cli {
           )
         ) {
           const text = w.manifests[m[2]];
+          repository[m[1]] = text === undefined ? null : { text };
+        }
+        for (
+          const m of q.matchAll(
+            /([pq]\d+): object\(expression: "([0-9a-f]+)\^([12]):manifest\.yaml"\)/g,
+          )
+        ) {
+          const parent = parentsOf(m[2])[Number(m[3]) - 1];
+          const text = parent === undefined ? undefined : w.manifests[parent];
           repository[m[1]] = text === undefined ? null : { text };
         }
         for (const m of q.matchAll(/(c\d+): object\(oid: "([0-9a-f]+)"\)/g)) {
@@ -562,7 +580,7 @@ Deno.test("AC5: it only reads: every call is a gh GET, a GraphQL query or swamp 
         assert(!/\bmutation\b/.test(q));
         for (const a of args.slice(2)) {
           assert(
-            /^(-f|-F|query=.*|owner=.*|name=.*)$/s.test(a),
+            /^(-f|query=.*|owner=.*|name=.*)$/s.test(a),
             a,
           );
         }
@@ -617,16 +635,124 @@ Deno.test("main's CI result: passed, failed, still running or none", async () =>
 
 Deno.test("the released commit is the newest that set the version, not a later manifest edit that kept it", () => {
   const history = [
-    { sha: "e", version: "2.0" },
-    { sha: "d", version: "2.0" },
-    { sha: "c", version: "1.0" },
-    { sha: "b", version: "2.0" },
-    { sha: "a", version: "1.0" },
+    { sha: "e", version: "2.0", parents: ["2.0"] },
+    { sha: "d", version: "2.0", parents: ["1.0"] },
+    { sha: "c", version: "1.0", parents: ["2.0"] },
+    { sha: "b", version: "2.0", parents: ["1.0"] },
+    { sha: "a", version: "1.0", parents: [] },
   ];
   assertEquals(findReleasedCommit(history, "2.0"), "d");
   assertEquals(findReleasedCommit(history, "1.0"), "c");
-  assertEquals(findReleasedCommit([{ sha: "a", version: "1.0" }], "1.0"), "a");
+  assertEquals(
+    findReleasedCommit([{ sha: "a", version: "1.0", parents: [null] }], "1.0"),
+    "a",
+  );
   assertEquals(findReleasedCommit(history, "3.0"), null);
+});
+
+Deno.test("the released commit is judged by its own parents, not by the next manifest change in GitHub's list", () => {
+  // Newest first, as GitHub lists them, with two branches interleaved: m
+  // merges main into a branch whose x is older than main's s, which set 2.0.
+  const history = [
+    { sha: "m", version: "2.0", parents: ["1.0", "2.0"] },
+    { sha: "x", version: "1.0", parents: ["1.0"] },
+    { sha: "s", version: "2.0", parents: ["1.0"] },
+    { sha: "a", version: "1.0", parents: [] },
+  ];
+  assertEquals(findReleasedCommit(history, "2.0"), "s");
+  assertEquals(findReleasedCommit(history, "1.0"), "a");
+});
+
+Deno.test("AC1 and AC3: with branches interleaved, the PRs after the commit that set the version are still listed", async () => {
+  const w = world();
+  const [b, a] = w.manifestHistory;
+  const x: FakeCommit = {
+    sha: sha("3"),
+    subject: "Work on a branch",
+    parents: [a.sha],
+    prs: [{ number: 17, title: "Branch work" }],
+  };
+  const m: FakeCommit = {
+    sha: sha("4"),
+    subject: "Merge branch 'main' into work",
+    parents: [x.sha, b.sha],
+    prs: [{ number: 17, title: "Branch work" }],
+  };
+  w.manifestHistory = [m, x, b, a];
+  w.manifests[x.sha] = manifest("2026.11.20.1");
+  w.manifests[m.sha] = manifest("2026.12.01.1");
+  w.after[sha("c")] = [x, m, {
+    sha: sha("5"),
+    subject: "Merge pull request #17 from acme/work",
+    prs: [{ number: 17, title: "Branch work" }],
+  }];
+  w.mainSha = sha("5");
+  w.manifests[sha("5")] = manifest("2026.12.01.1");
+  const { r } = await report(w);
+  assertEquals(r.releasedCommit?.sha, sha("b"));
+  assertEquals(r.status, "unreleased");
+  assertEquals(r.since.map((i) => i.line), ["#17 Branch work"]);
+});
+
+Deno.test("AC1: a later PR the released commit also belongs to is still listed", async () => {
+  const w = world();
+  w.anchorPrs[sha("b")].push({
+    number: 18,
+    title: "Carry the release on",
+    mergeCommit: { oid: sha("6") },
+    mergedAt: "2026-12-03T12:00:00Z",
+  });
+  w.after[sha("c")].push({
+    sha: sha("6"),
+    subject: "Merge pull request #18 from acme/carry",
+    prs: [{ number: 18, title: "Carry the release on" }],
+  });
+  const { r } = await report(w);
+  assertEquals(r.releasePr, 12);
+  assert(r.since.some((i) => i.number === 18), r.text);
+});
+
+Deno.test("AC4: a GitHub error other than an unknown repository fails the run", async () => {
+  const w = world();
+  const answers: CliResult[] = [
+    {
+      code: 1,
+      stdout: JSON.stringify({
+        data: { repository: null },
+        errors: [{ type: "FORBIDDEN", message: "Resource not accessible" }],
+      }),
+      stderr: "",
+      timedOut: false,
+    },
+    {
+      code: 1,
+      stdout: JSON.stringify({ message: "Bad credentials" }),
+      stderr: "gh: Bad credentials (HTTP 401)",
+      timedOut: false,
+    },
+  ];
+  for (const bad of answers) {
+    const cli: Cli = (p, a) =>
+      a[1] === "graphql" &&
+        a.some((x) => x.startsWith("query=") && x.includes("manifestHistory:"))
+        ? Promise.resolve(bad)
+        : fakeCli(w, [])(p, a);
+    await assertRejects(
+      () => runWith({ repo: "acme/widgets" }, cli),
+      Error,
+      "gh api graphql failed",
+    );
+  }
+});
+
+Deno.test("AC4: a manifest whose name is not an extension name is not looked up", async () => {
+  const calls: Array<[string, string[]]> = [];
+  const w = world();
+  w.manifests[w.mainSha] = manifest("2026.12.01.1", "--help");
+  const r = await runWith({ repo: "acme/widgets" }, fakeCli(w, calls));
+  assertEquals(r.status, "no-manifest");
+  assert(r.text.includes("names no extension"), r.text);
+  assert(!calls.some(([p]) => p === "swamp"));
 });
 
 Deno.test("the manifest's name and version are read from its top level", () => {
@@ -659,6 +785,13 @@ Deno.test("recipe: both agreed phrases match and pass the repo", async () => {
       "puddle-works/puddleworks-capture",
     ],
   ];
+  cases.push([
+    "what is unreleased in puddle-works/puddleworks-factory.",
+    "puddle-works/puddleworks-factory",
+  ], [
+    "unreleased changes in puddle-works/puddleworks-capture?",
+    "puddle-works/puddleworks-capture",
+  ]);
   for (const [phrase, repo] of cases) {
     const m = phrase.match(re);
     assert(m, phrase);
@@ -717,6 +850,9 @@ Deno.test("AC4: a truncated file list or a version set over 100 manifest changes
   for (const c of old.manifestHistory) {
     old.manifests[c.sha] = manifest("2026.12.01.1");
   }
+  // The oldest change read kept the version from a parent past the page.
+  old.manifestHistory.at(-1)!.parents = [sha("0")];
+  old.manifests[sha("0")] = manifest("2026.12.01.1");
   const more: Cli = async (p, a) => {
     const res = await fakeCli(old, [])(p, a);
     const q = a.find((x) => x.startsWith("query="));
