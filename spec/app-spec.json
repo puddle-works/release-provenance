@@ -1,0 +1,53 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "release-provenance",
+  "title": "Detect merged but unreleased changes",
+  "specification": {
+    "purpose": "For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released.",
+    "inputs": [
+      {
+        "name": "repo",
+        "type": "string",
+        "description": "The GitHub repository, as owner/name (for example puddle-works/puddleworks-factory).",
+        "required": true
+      }
+    ],
+    "output": "One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says \"Everything on main is released.\" An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead.",
+    "outOfScope": [
+      "Publishing, tagging or bumping versions",
+      "Repositories with several manifests or no manifest.yaml at the root (reported as not supported)",
+      "Comparing packed archive contents (a separate request)"
+    ],
+    "settings": [],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "what is unreleased in puddle-works/puddleworks-factory",
+          "answer": "The published version and the commit that set it, then each merged PR and commit on main since, then main's latest CI result."
+        },
+        {
+          "phrase": "unreleased changes in puddle-works/capture",
+          "answer": "The same for puddle-works/capture."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "Everything on main is released."
+    },
+    "recordedBy": "the outcome owner",
+    "recordedAt": "2026-11-30T15:45:13.398Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e",
+    "version": 1,
+    "specHash": "65b06843723825510055de0cf21d72f29d8aa071d25448689fd5c6547a63483a"
+  }
+}

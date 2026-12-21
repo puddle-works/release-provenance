@@ -77,3 +77,96 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# release-provenance
+
+Detect merged but unreleased changes. Built by puddleworks-factory from the app spec `release-provenance`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e), version 1, hash `65b06843723825510055de0cf21d72f29d8aa071d25448689fd5c6547a63483a`.
+
+## Bounded purpose
+
+For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released.
+
+## Inputs (the run form)
+
+- `repo` (string, required) — The GitHub repository, as owner/name (for example puddle-works/puddleworks-factory).
+
+## Settings (set once per model instance)
+
+None.
+
+## Output
+
+One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says "Everything on main is released." An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead.
+
+## Out of scope
+
+- Publishing, tagging or bumping versions
+- Repositories with several manifests or no manifest.yaml at the root (reported as not supported)
+- Comparing packed archive contents (a separate request)
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/release_provenance.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/release_provenance_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "what is unreleased in puddle-works/puddleworks-factory": The published version and the commit that set it, then each merged PR and commit on main since, then main's latest CI result.
+- "unreleased changes in puddle-works/capture": The same for puddle-works/capture.
+
+`workflows/workflow-release-provenance-recipe.yaml` sends them to `run`. To finish it:
+
+1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
+   using fields of each item in `items`, like `{title}`, and make
+   `template` read as the answer should.
+2. You may widen `pattern`, but must not drop an example phrase.
+3. Readiness checks each phrase, and the build result reports how each went.
+
+A recipe calls one method, and has 10 s to answer before the router gives up on it.
+
+- If the entry point ends up with several steps, keep one method that does them
+  all by calling the code directly, and point the recipe at it. Never start
+  `swamp` on the same instance from a method: it waits on its own lock until it
+  fails.
+- If that takes too long, or a step belongs to another extension, add a method
+  that answers from the latest stored result (`context.readResource`), starts
+  nothing new, and says so when nothing has run yet. In the recipe workflow, set
+  `methodName`, and `dataName`, `each` and `template` to fit it.
+- If it needs free text, no recipe can call it: delete the file, take it out of
+  the manifest's `workflows:` and remove the manifest's `puddlerouter-recipe` label.
+  Readiness says so, and no example is reported.
+
+If the recipe's method changes nothing at all, add `effects-read` to the
+manifest's labels: the recipe then answers without asking first, and readiness
+runs it to time it. Otherwise readiness doesn't run it, so time it yourself on
+something safe.
+
+Whoever installs it needs the model instance `release-provenance-model`.
+A collective other than `@puddleworks` also needs an `allow:` entry in their
+`puddlerouter.yaml`.
+
+<!-- END puddleworks-factory app section -->

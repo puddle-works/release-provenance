@@ -1,0 +1,101 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "2a7d3a9b-7c99-4dc1-a826-535b2778307e",
+    "title": "Detect merged but unreleased changes",
+    "initialDescription": "Maps commits and merged PRs to published versions and lists what is not yet released.\n\nDredge found this in 3 agent sessions (Claude Code and Amp) and suggests a report named @puddleworks/release-provenance. Scores out of 10: swampability 8.3, fun 5.3, enterprisiness 7. All report the gap between main and published releases..\n\nClaude Code (1):\n- (a local Claude Code session)\nAmp (2):\n- https://ampcode.com/threads/T-01a22677-7505-775a-a539-804c067bf03f\n- https://ampcode.com/threads/T-01a20809-52b8-77e0-b648-5b6c06a507de",
+    "currentProcess": "Done by hand in Claude Code and Amp sessions today. Commands seen:\n- git show origin/main:manifest.yaml | grep -n '^version'\n- for n in 88 89 90 91; do gh pr view $n --repo puddle-works/puddleworks-factory --json number,title,state,mergedAt,files ...; done\n- diff -u $S/lib/recipes.ts /private/tmp/.../recipes.main.ts\n- sed -n 1,40p manifest.yaml; cat deno.json | head -30\n- git log --format='%h %ad %s' --date=short -S'2026.11.27.4' -- manifest.yaml | cat; git tag | tail -5\n- for c in 9c08791 7c0bab7 588b9af 9003d6e 9194873 f8fa5ab; do echo \"$c $(git tag --contains $c | sort | head -1)\"; done; git tag | sort | tail -3\n- .amp/in/orb-backup/desk-gaps.sh\n- swamp workflow run @puddleworks/release-loop --json > /tmp/rl.json 2>/tmp/rl.err\n- swamp data get release-loop check --json | jq '.content'\n- mv .amp/in/orb-backup/desk-gaps-last-check.new .amp/in/orb-backup/desk-gaps-last-check",
+    "url": "http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "To find out whether merged work has been released, I compare a repo's main branch with the version published to the registry by hand: git log -S on the manifest version, git tag --contains, gh pr view for each PR. It takes several commands per repo and is easy to get wrong.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/release-provenance, that for a GitHub repository holding a swamp extension finds the published registry version, the commit on main that set it, and lists the commits and merged PRs on main since then that are not yet released. A recipe answers \"what is unreleased in puddle-works/puddleworks-factory\" without calling a model.",
+    "scope": {
+      "in": [
+        "A GitHub repository as owner/name whose manifest.yaml names a swamp extension",
+        "The extension's latest published version from the registry",
+        "The newest commit on main whose manifest.yaml has that version, read with gh",
+        "Commits on main after it, and the merged PRs they belong to, by number and title",
+        "Main's latest CI result, passed or failed"
+      ],
+      "out": [
+        "Publishing, tagging or bumping versions",
+        "Repositories with several manifests or no manifest.yaml at the root (reported as not supported)",
+        "Comparing packed archive contents (a separate request)"
+      ]
+    },
+    "constraints": [
+      "Read-only on GitHub and the registry",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "gh and swamp are signed in"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"what is unreleased in puddle-works/puddleworks-factory\", it answers the published version, the commit that set it, and each later merged PR on main by number and title"
+      },
+      {
+        "id": "AC2",
+        "text": "Commits after the release that belong to no PR are listed by short SHA and subject"
+      },
+      {
+        "id": "AC3",
+        "text": "When main has nothing after the released commit, the answer is \"Everything on main is released.\""
+      },
+      {
+        "id": "AC4",
+        "text": "An extension never published, or a repo with no manifest.yaml, is reported as such"
+      },
+      {
+        "id": "AC5",
+        "text": "It changes nothing on GitHub or the registry"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "what is unreleased in puddle-works/puddleworks-factory",
+          "answer": "The published version and the commit that set it, then each merged PR and commit on main since, then main's latest CI result."
+        },
+        {
+          "phrase": "unreleased changes in puddle-works/capture",
+          "answer": "The same for puddle-works/capture."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "Everything on main is released.",
+      "candidateExtensions": [
+        "@webframp/github"
+      ]
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "the outcome owner",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T15:45:13.398Z",
+    "specHash": "65b06843723825510055de0cf21d72f29d8aa071d25448689fd5c6547a63483a"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "the outcome owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-21T15:44:41.190Z"
+}

@@ -1,0 +1,35 @@
+id: 452c9079-a7eb-4557-920d-30ebbe71569f
+name: "@puddleworks/release-provenance"
+description: "For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    repo:
+      type: string
+      description: "The GitHub repository, as owner/name (for example puddle-works/puddleworks-factory)."
+  required:
+    - repo
+
+jobs:
+  - name: main
+    description: "Run release-provenance once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says \"Everything on main is released.\" An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: release-provenance-model
+          methodName: run
+          inputs:
+            repo: ${{ inputs.repo }}
