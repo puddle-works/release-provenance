@@ -1,0 +1,149 @@
+/**
+ * The pure parts of release-provenance: reading a manifest's name and
+ * version, finding the commit that set the published version, and grouping
+ * the commits after it into merged PRs and commits of their own.
+ *
+ * @module
+ */
+
+/** The top-level `name:` and `version:` of a manifest.yaml, or null for one it lacks. */
+export function manifestFields(
+  text: string,
+): { name: string | null; version: string | null } {
+  const field = (key: string): string | null => {
+    const m = text.match(new RegExp(`^${key}:[ \\t]*(.*)$`, "m"));
+    if (!m) return null;
+    let v = m[1].trim();
+    const q = v[0];
+    if (q === '"' || q === "'") {
+      const end = v.indexOf(q, 1);
+      v = end > 0 ? v.slice(1, end) : v.slice(1);
+    } else {
+      v = v.replace(/\s+#.*$/, "").trim();
+    }
+    return v === "" ? null : v;
+  };
+  return { name: field("name"), version: field("version") };
+}
+
+/**
+ * The newest commit that set `version`: among the commits that changed
+ * manifest.yaml, newest first, the newest one with that version whose next
+ * older one has another version (or is the first). A later commit that edited
+ * the manifest but kept the version did not set it. Null when none has it.
+ */
+export function findReleasedCommit(
+  history: Array<{ sha: string; version: string | null }>,
+  version: string,
+): string | null {
+  for (let i = 0; i < history.length; i++) {
+    if (history[i].version !== version) continue;
+    const older = history[i + 1];
+    if (!older || older.version !== version) return history[i].sha;
+  }
+  return null;
+}
+
+/** A PR a commit is associated with, as GitHub gives it. */
+export interface AssociatedPr {
+  number: number;
+  title: string;
+  merged: boolean;
+  baseRefName: string;
+  /** When it merged, for a merged PR. */
+  mergedAt?: string | null;
+  /** The commit it merged as, for a merged PR. */
+  mergeCommit?: { oid: string } | null;
+}
+
+/** A commit on main after the released commit. */
+export interface LaterCommit {
+  sha: string;
+  subject: string;
+  prs: AssociatedPr[];
+}
+
+/** One line of the answer: a merged PR, or a commit that belongs to none. */
+export interface Item {
+  /** `pr` or `commit`. */
+  kind: "pr" | "commit";
+  /** The line as the answer shows it. */
+  line: string;
+  /** The PR's number, for a PR. */
+  number?: number;
+  /** The PR's title, for a PR. */
+  title?: string;
+  /** The commit's full SHA, for a commit. */
+  sha?: string;
+  /** The commit's subject, for a commit. */
+  subject?: string;
+}
+
+/** The merged PRs into main a commit belongs to. */
+const mergedIntoMain = (prs: AssociatedPr[]) =>
+  prs.filter((p) => p.merged && p.baseRefName === "main");
+
+/**
+ * The answer's lines for the commits after the release, newest first: each
+ * merged PR into main once, where its newest commit is, and each commit that
+ * belongs to no such PR. PRs in `releasePrs` (the release commit's own) are
+ * the release, so neither they nor their commits are listed.
+ */
+export function laterItems(
+  commits: LaterCommit[],
+  releasePrs: Set<number>,
+): Item[] {
+  const items: Item[] = [];
+  const seen = new Set<number>();
+  for (const c of commits) {
+    const prs = mergedIntoMain(c.prs);
+    if (prs.length === 0) {
+      items.push({
+        kind: "commit",
+        line: `${c.sha.slice(0, 7)} ${c.subject}`,
+        sha: c.sha,
+        subject: c.subject,
+      });
+      continue;
+    }
+    if (prs.some((p) => releasePrs.has(p.number))) continue;
+    for (const p of prs) {
+      if (seen.has(p.number)) continue;
+      seen.add(p.number);
+      items.push({
+        kind: "pr",
+        line: `#${p.number} ${p.title}`,
+        number: p.number,
+        title: p.title,
+      });
+    }
+  }
+  return items;
+}
+
+/** Main's latest CI result. */
+export type CiResult = "passed" | "failed" | "running" | "none";
+
+/** GitHub's status check rollup state as a CI result. */
+export function ciResult(state: string | null | undefined): CiResult {
+  switch (state) {
+    case "SUCCESS":
+      return "passed";
+    case "FAILURE":
+    case "ERROR":
+      return "failed";
+    case "PENDING":
+    case "EXPECTED":
+      return "running";
+    default:
+      return "none";
+  }
+}
+
+/** The answer's last line, with its own leading newline. */
+export function ciLine(result: CiResult, sha: string): string {
+  const short = sha.slice(0, 7);
+  if (result === "none") return `\nMain has no CI result (${short}).`;
+  const said = result === "running" ? "still running" : result;
+  return `\nMain's latest CI result: ${said} (${short}).`;
+}

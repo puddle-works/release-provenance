@@ -30,6 +30,7 @@ jobs:
       visibility: private # must equal visibility: in manifest.yaml
       dry-run: true # false pushes
       tests: deno test --allow-read extensions/models/
+      accepted-warnings: deno-command
       tooling-ref: 74f69e32e79bf305b694dc22d6c44399af11574c
     secrets:
       SWAMP_API_KEY: ${{ secrets.SWAMP_API_KEY }}

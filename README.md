@@ -33,15 +33,49 @@ swamp model create @puddleworks/release-provenance release-provenance-model
 Run it:
 
 ```bash
-swamp workflow run @puddleworks/release-provenance --input repo=<repo>
+swamp workflow run @puddleworks/release-provenance --input repo=puddle-works/puddleworks-factory
+swamp data query 'behavior("release-provenance-model") && name == "result"' \
+  --select content --json | jq -r '.results[0].items[0].text'
 ```
+
+It needs `gh` and `swamp` on the PATH, both signed in: it reads GitHub with
+`gh api` (GETs and GraphQL queries) and the registry with
+`swamp extension info`, and changes nothing on either. The answer looks like:
+
+```text
+@acme/widgets 2026.12.01.1 is published; bbbbbbb set it on main (2026-12-01, Release 2026.12.01.1). On main since:
+#15 Add a list method
+9999999 Tidy the README
+#14 Fix the parser
+Main's latest CI result: passed (fffffff).
+```
+
+How it decides:
+
+- The published version is the registry's latest. The commit that set it is
+  the newest commit on main that changed `manifest.yaml`'s `version:` to it;
+  a later manifest edit that kept the version did not set it.
+- If that commit belongs to a PR merged into main, the comparison starts at
+  that PR's merge commit, so PRs that merged while the release branch was
+  open count as released. Everything main has after that is listed, newest
+  first: each merged PR into main once, by number and title, and each commit
+  in no such PR, by short SHA and subject.
+- Main's CI result is the check rollup of main's head commit: passed, failed,
+  still running, or none.
+- Nothing after the release gives "Everything on main is released." A repo
+  GitHub doesn't have, one with no main branch, no `manifest.yaml` at the
+  root, several `manifest.yaml` files, an extension never published, or a
+  published version no manifest change on main set, is reported as such.
+
+Ask it through puddlerouter: "what is unreleased in puddle-works/puddleworks-factory",
+or "unreleased changes in owner/name".
 
 Test it:
 
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/release_provenance.ts
-$DENO test extensions/models/release_provenance_test.ts
+$DENO test --allow-read extensions/models/
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
