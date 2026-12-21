@@ -654,7 +654,10 @@ Deno.test("recipe: both agreed phrases match and pass the repo", async () => {
       "what is unreleased in puddle-works/puddleworks-factory",
       "puddle-works/puddleworks-factory",
     ],
-    ["unreleased changes in puddle-works/capture", "puddle-works/capture"],
+    [
+      "unreleased changes in puddle-works/puddleworks-capture",
+      "puddle-works/puddleworks-capture",
+    ],
   ];
   for (const [phrase, repo] of cases) {
     const m = phrase.match(re);

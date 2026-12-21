@@ -5,7 +5,7 @@ version: 1
 tags:
   maxReruns: "3"
   maxWallClock: "1m"
-  puddlerouterRecipe: '{"id":"release-provenance","extension":"@puddleworks/release-provenance","pattern":"^(?:what is unreleased in |unreleased changes in )([\\w.-]+/[\\w.-]+)(?: ?[?.!]+)?$","dataName":"result","inputs":{"repo":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"Everything on main is released.","source":{"url":"http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e","version":1}}'
+  puddlerouterRecipe: '{"id":"release-provenance","extension":"@puddleworks/release-provenance","pattern":"^(?:what is unreleased in |unreleased changes in )([\\w.-]+/[\\w.-]+)(?: ?[?.!]+)?$","dataName":"result","inputs":{"repo":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"Everything on main is released.","source":{"url":"http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e","version":2}}'
 
 inputs:
   type: object

@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Detect merged but unreleased changes. Built by puddleworks-factory from the app spec `release-provenance`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e), version 1, hash `65b06843723825510055de0cf21d72f29d8aa071d25448689fd5c6547a63483a`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e), version 2, hash `95d72c99c94ecb99f9ccf645000afdbfee0cd3013c4ec268ea2b2919303d16fe`.
 
 ## Bounded purpose
 
@@ -136,7 +136,7 @@ way.
 These phrases were agreed for this app:
 
 - "what is unreleased in puddle-works/puddleworks-factory": The published version and the commit that set it, then each merged PR and commit on main since, then main's latest CI result.
-- "unreleased changes in puddle-works/capture": The same for puddle-works/capture.
+- "unreleased changes in puddle-works/puddleworks-capture": The same for puddle-works/puddleworks-capture.
 
 `workflows/workflow-release-provenance-recipe.yaml` sends them to `run`. To finish it:
 
