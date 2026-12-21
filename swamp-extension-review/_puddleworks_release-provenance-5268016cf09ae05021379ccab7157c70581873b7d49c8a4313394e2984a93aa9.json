@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/release-provenance",
+  "version": "2026.12.21.1",
+  "reviewedAt": "2026-12-21T21:04:43Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "CR10 is fixed: with no setting commit found and more manifest history unread, the answer now says none of the newest 100 manifest.yaml changes on main set the version, which is all the code knows. The rest is carried from round 2."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "35 tests pass in my run of make test. The new test gives a three-part name and asserts the lookup reaches status unreleased with that name; the too-large test asserts the new text. Every test named in the acceptance map ran."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "CR9 is fixed: EXTENSION accepts two or more parts. I ran the regex: @a/b and @swamp/aws/ec2 match; @a, @a/, @a//b, @a/b/, -x, @a/-b and names with a space or newline do not, so a name still cannot be read as an option. swamp extension info finds @swamp/aws/ec2 and @webframp/aws/pricing. The rest is carried from round 2."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from round 2: no call or limit changes. The new regex is linear: a 60,000-character non-match took under 1 ms."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "The comment on EXTENSION describes the new shape correctly; no other published text changes. The rest is carried from round 2."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Carried from round 2: this change does not touch it."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "Carried from round 2: this change does not touch it."
+    }
+  ]
+}
