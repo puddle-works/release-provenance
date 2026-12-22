@@ -1,0 +1,113 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: everything released, the whole answer",
+        "AC1: work not released, a failed run and open work, the whole answer",
+        "AC1: long lists are cut at 10 with how many are left",
+        "visibility: public by the page, private when only the signed-in swamp finds it, unknown when the page fails",
+        "AC1 and AC10: every agreed phrase matches its own recipe and no other"
+      ],
+      "manual": [
+        {
+          "check": "Ran \"release status of puddle-works/obsidian-task-scan\" and the same for mesgme/rave-swamp through the recipe engine in a throwaway repo: every part answered, in 3.1 s and 4.3 s; CI, publish job, PRs and issues agreed with gh, and the 8 and 0 branches with the plan (rave-swamp's 8 also with a direct GraphQL read).",
+          "by": "independent reviewer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: a failed publish job is said and named, and so is another failed job",
+        "AC2: scheduled runs are ignored, and a run of an older commit says so",
+        "AC2: every workflow pushed with the newest commit is read, and only its newest run",
+        "AC2 and P9: a publish job reads as passed only when it succeeded",
+        "AC2: only the word publish makes a publish job"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: a newer version on main is not released, with or without later commits, in both answers",
+        "AC3: versions are compared by number, and others only for being the same"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: no manifest.yaml on main gives no items, so the recipe's empty answer"
+      ],
+      "manual": [
+        {
+          "check": "Ran the recipe for denoland/deno, which has no root manifest.yaml: it answered exactly \"That repo has no extension manifest on main.\"",
+          "by": "independent reviewer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: every call only reads",
+        "AC5: it only reads: every call is a gh GET, a GraphQL query or swamp extension info"
+      ],
+      "manual": [
+        {
+          "check": "Ran status for real: it stored the status resource in the throwaway repo's swamp data. The code has no file write, and its only subprocess calls are gh reads and swamp extension info.",
+          "by": "independent reviewer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: commits after the one that set the version, on main before the publish, are released",
+        "AC6 and P6: a push in the publish's own second counts by time, not by text",
+        "AC6: a commit made before the publish but pushed after it is not released",
+        "P3: the release PR is listed when it merged after the publish"
+      ]
+    },
+    {
+      "id": "AC7",
+      "tests": [
+        "AC7: with no commit that set the published version, later work is still listed, and that is said",
+        "P4: a version not in the newest 100 manifest changes: later work is listed, and only those 100 are spoken for"
+      ],
+      "manual": [
+        {
+          "check": "Ran \"what is unreleased in mesgme/rave-swamp\" for real: it said no commit on main set that version and listed the PRs that reached main since the publish.",
+          "by": "independent reviewer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "AC8",
+      "tests": [
+        "AC8: with no publish time, both answers count from the version's commit and warn",
+        "AC8: with no publish time and nothing after the version's commit, everything is released, with the note",
+        "AC8: with no publish time and no such commit, both answers can't tell, but a newer version is not released"
+      ]
+    },
+    {
+      "id": "AC9",
+      "tests": [
+        "AC9: when the record stops short of the publish, commit dates are used and that is said",
+        "AC9: a commit the record names that GitHub no longer has falls back to dates",
+        "AC9 and P5: the publish is found on the record's second page, by the cursor in the Link header"
+      ]
+    },
+    {
+      "id": "AC10",
+      "tests": [
+        "AC10: what is unreleased still says it in one line when nothing is",
+        "AC1 and AC10: every agreed phrase matches its own recipe and no other",
+        "recipe: both agreed phrases match and pass the repo",
+        "AC3: with nothing after the released commit the answer is \"Everything on main is released.\""
+      ]
+    }
+  ]
+}
