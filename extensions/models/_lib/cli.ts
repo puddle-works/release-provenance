@@ -18,8 +18,45 @@ export interface CliResult {
   timedOut: boolean;
 }
 
-/** Runs `program` (`gh` or `swamp`) with these arguments. */
-export type Cli = (program: string, args: string[]) => Promise<CliResult>;
+/** Runs `program` (`gh` or `swamp`) with these arguments, for `limitMs` at most if given. */
+export type Cli = (
+  program: string,
+  args: string[],
+  limitMs?: number,
+) => Promise<CliResult>;
+
+/** What is said of a read that hit its time limit. */
+export const notInTime = (what: string): string =>
+  `${what} was not read in time`;
+
+/** `promise`, or `late()` if it takes longer than `ms`. */
+export async function within<T>(
+  promise: Promise<T>,
+  ms: number,
+  late: () => T,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(late()), Math.max(0, ms));
+  });
+  try {
+    return await Promise.race([promise, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** `cli`, but with every call ending at `deadline` (a time in ms) as timed out. */
+export function until(cli: Cli, deadline: number): Cli {
+  return (program, args) => {
+    const left = Math.max(0, deadline - Date.now());
+    return within(
+      cli(program, args, left),
+      left,
+      () => ({ code: null, stdout: "", stderr: "", timedOut: true }),
+    );
+  };
+}
 
 /** The time limit of one call. */
 export const TIMEOUT_MS = 20_000;
@@ -30,7 +67,7 @@ export const TIMEOUT_MS = 20_000;
  * their own sign-in. At the time limit the program is killed.
  */
 export function makeRealCli(timeoutMs = TIMEOUT_MS): Cli {
-  return async (program, args) => {
+  return async (program, args, limitMs = timeoutMs) => {
     let child: Deno.ChildProcess;
     try {
       // swamp-quality-ignore deno-command: reading GitHub with gh and the registry with swamp is this extension's purpose; arguments are an array, never a shell
@@ -63,7 +100,7 @@ export function makeRealCli(timeoutMs = TIMEOUT_MS): Cli {
       } catch {
         // Already gone.
       }
-    }, timeoutMs);
+    }, Math.min(limitMs, timeoutMs));
     try {
       const out = await child.output();
       const decode = (b: Uint8Array) => new TextDecoder().decode(b);

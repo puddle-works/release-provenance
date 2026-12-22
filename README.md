@@ -1,6 +1,6 @@
-# Detect merged but unreleased changes
+# Release status and unreleased changes
 
-For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released.
+For a GitHub repository whose root manifest.yaml names a swamp extension, list what reached main after the extension's latest version was published to the registry, and name the commit on main that set that version. Also report a repository's release status: main's and the registry's versions, visibility, main's latest CI run and publish job, open pull requests and issues, branches with commits not on main, and whether merged work is unreleased.
 
 ## For the user
 
@@ -10,7 +10,9 @@ Your builder will give you a one-line command to run it. It asks for the values 
 |---|---|---|
 | The GitHub repository, as owner/name (for example puddle-works/puddleworks-factory). | string | required |
 
-**You get:** One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says "Everything on main is released." An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead.
+**You get**, from "what is unreleased": the published version, when it was published and the commit on main that set it, then every merged pull request and other commit that reached main since, and main's latest CI result. When nothing is waiting: "Everything on main is released."
+
+**You get**, from "release status": the version on main and in the registry, who can see it, whether merged work is unreleased, main's latest CI run and its publish job, the open pull requests and issues, and the branches with commits not on main.
 
 ## For the builder
 
@@ -38,38 +40,79 @@ swamp data query 'behavior("release-provenance-model") && name == "result"' \
   --select content --json | jq -r '.results[0].items[0].text'
 ```
 
+And for the release status:
+
+```bash
+swamp behavior run release-provenance-model status --input repo=puddle-works/obsidian-task-scan --json \
+  | jq -r '.dataArtifacts[].attributes.items[0].text'
+```
+
 It needs `gh` and `swamp` on the PATH, both signed in: it reads GitHub with
-`gh api` (GETs and GraphQL queries) and the registry with
-`swamp extension info`, and changes nothing on either. The answer looks like:
+`gh api` (GETs and GraphQL queries), the registry's public pages without a
+sign-in, and `swamp extension info` for an extension those pages don't show.
+It changes nothing on either. The answers look like:
 
 ```text
-@acme/widgets 2026.12.01.1 is published; bbbbbbb set it on main (2026-12-01, Release 2026.12.01.1). On main since:
+@acme/widgets 2026.12.01.1 was published on 2026-12-01 12:05 UTC; bbbbbbb set it on main (2026-12-01, Release 2026.12.01.1). On main since the publish:
 #15 Add a list method
 9999999 Tidy the README
 #14 Fix the parser
 Main's latest CI result: passed (fffffff).
 ```
 
-How it decides:
+```text
+@acme/widgets in acme/widgets
+Version: 2026.12.03.1 on main, 2026.12.01.1 in the registry (public, published on 2026-12-01 12:05 UTC).
+Released: no, merged work is not released. Main's version is newer than the registry's. 2 merged pull requests and 1 other commit reached main after the publish.
+Main's latest CI run (fffffff): validate failed. Failed jobs: swamp-models.
+Publish job: none in that run.
+Open pull requests: 1
+  #20 Add a thing
+Open issues: none.
+Branches with commits not on main: 2 (work, tidy).
+```
 
-- The published version is the registry's latest. The commit that set it is
-  the newest commit on main whose `manifest.yaml` has that `version:` and
-  whose parents' don't; a later manifest edit that kept the version, or a
-  merge that brought it in from another branch, did not set it.
-- If that commit belongs to a PR merged into main, the comparison starts at
-  that PR's merge commit, so PRs that merged while the release branch was
-  open count as released. Everything main has after that is listed, newest
-  first: each merged PR into main once, by number and title, and each commit
-  in no such PR, by short SHA and subject.
-- Main's CI result is the check rollup of main's head commit: passed, failed,
-  still running, or none.
-- Nothing after the release gives "Everything on main is released." A repo
-  GitHub doesn't have, one with no main branch, no `manifest.yaml` at the
-  root, several `manifest.yaml` files, an extension never published, or a
-  published version no manifest change on main set, is reported as such.
+How they decide what is released:
 
-Ask it through puddlerouter: "what is unreleased in puddle-works/puddleworks-factory",
-or "unreleased changes in owner/name".
+- A version on main newer than the registry's latest is not released.
+- Otherwise, what reached main after the registry published its latest version
+  is not released. GitHub's record of pushes and merges to main says when work
+  arrived, so commits that came after the one that set the version, but before
+  the publish, count as released.
+- When that record doesn't go back to the publish, commit dates are used and
+  the answer says so. They miss a commit made before the publish but pushed
+  after it.
+- When the registry gives no publish time, as for a private extension, the
+  count starts at the newest commit on main that set the version, or at the
+  merge of its pull request. The answer says that some of what it lists may
+  already be released. With no such commit it says it can't be told.
+- A push that lands while a publish is running can count as released.
+- Only commits are compared, never the published files, so a commit that
+  changes nothing in the package still counts.
+
+What else to know:
+
+- Nothing unreleased gives "Everything on main is released.", with a line more
+  when there is something to say about how it was counted. A repository GitHub
+  doesn't have, one with no main branch, several `manifest.yaml` files, or an
+  extension never published is said to be so. With no `manifest.yaml` at the
+  root of main, the release status is "That repo has no extension manifest on
+  main."
+- The CI in the release status is the newest commit on main with a run from a
+  push, with every workflow that ran on it. Scheduled runs are left out. The CI
+  result in "what is unreleased" is all the checks on main's newest commit.
+- The publish job is one with the word "publish" in its name. A pass can be a
+  dry run, so it never decides what is released.
+- A branch that was merged by squashing still has commits that are not on main,
+  so it is listed until it is deleted. The first 100 branches are read.
+- The release status stops at 9 seconds. CI, pull requests, issues and branches
+  that take over 7 seconds are said not to have been read in time.
+- Titles of open pull requests and issues, and branch names, are kept in the
+  stored result, also those of a private repository.
+
+Ask them through puddlerouter: "release status of puddle-works/obsidian-task-scan",
+"what is unreleased in puddle-works/puddleworks-factory", or "unreleased changes
+in owner/name".
 
 Test it:
 

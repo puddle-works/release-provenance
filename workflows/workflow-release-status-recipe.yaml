@@ -1,0 +1,35 @@
+id: c137dcfa-3c65-4655-84c8-9fea51c3ebc8
+name: "@puddleworks/release-status-recipe"
+description: "Answer \"release status of OWNER/REPO\"."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"release-status","extension":"@puddleworks/release-provenance","pattern":"^release status of ([\\w.-]+/[\\w.-]*[\\w-])(?: ?[?.!]+)?$","dataName":"status","inputs":{"repo":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"That repo has no extension manifest on main.","source":{"url":"http://127.0.0.1:3002/requests/b382c32a-44f4-4a34-997e-03cddb30f1f9","version":2}}'
+
+inputs:
+  type: object
+  properties:
+    repo:
+      type: string
+      description: "The GitHub repository, as owner/name (for example puddle-works/puddleworks-factory)."
+  required:
+    - repo
+
+jobs:
+  - name: main
+    description: "Read the release status once for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: status
+        description: "The release status of the repository, as one item, or none when main has no manifest.yaml at its root."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: release-provenance-model
+          methodName: status
+          inputs:
+            repo: ${{ inputs.repo }}

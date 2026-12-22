@@ -1,10 +1,10 @@
 manifestVersion: 1
 name: "@puddleworks/release-provenance"
-version: "2026.12.21.1"
-description: "For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released."
+version: "2026.12.22.1"
+description: "For a GitHub repository whose root manifest.yaml names a swamp extension, list what reached main after the extension's latest version was published to the registry, and name the commit on main that set that version. Also report a repository's release status: main's and the registry's versions, visibility, main's latest CI run and publish job, open pull requests and issues, branches with commits not on main, and whether merged work is unreleased."
 repository: "https://github.com/puddle-works/release-provenance"
 license: MIT
-visibility: private
+visibility: public
 labels:
   - puddlerouter-recipe
   - effects-read
@@ -17,3 +17,4 @@ models:
 workflows:
   - workflow-release-provenance.yaml
   - workflow-release-provenance-recipe.yaml
+  - workflow-release-status-recipe.yaml

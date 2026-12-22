@@ -151,3 +151,28 @@ export function ciLine(result: CiResult, sha: string): string {
   const said = result === "running" ? "still running" : result;
   return `\nMain's latest CI result: ${said} (${short}).`;
 }
+
+/** How main's version stands to the registry's. */
+export type VersionOrder = "same" | "newer" | "older" | "unknown";
+
+/**
+ * Main's version against the registry's, number by number, so 2026.12.10.1 is
+ * newer than 2026.12.9.1. Versions that aren't dotted numbers can only be the
+ * same; anything else about them is `unknown`.
+ */
+export function compareVersions(
+  main: string | null,
+  registry: string,
+): VersionOrder {
+  if (main === registry) return "same";
+  const numbers = (v: string | null) =>
+    v !== null && /^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null;
+  const a = numbers(main);
+  const b = numbers(registry);
+  if (!a || !b) return "unknown";
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff !== 0) return diff > 0 ? "newer" : "older";
+  }
+  return "same";
+}

@@ -1,6 +1,6 @@
 id: 452c9079-a7eb-4557-920d-30ebbe71569f
 name: "@puddleworks/release-provenance"
-description: "For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released."
+description: "For a GitHub repository whose root manifest.yaml names a swamp extension, list what reached main after the extension's latest version was published to the registry, and name the commit on main that set that version."
 version: 1
 tags:
   puddle: "true"
@@ -23,7 +23,7 @@ jobs:
     weight: 0
     steps:
       - name: run
-        description: "One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says \"Everything on main is released.\" An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead."
+        description: "One report for the repository: the extension name, its latest published version, when it was published and the commit on main that set it (short SHA, date and subject), or that none did; a version on main newer than the registry's; each merged PR that reached main after the publish, by number and title; each other commit that did, by short SHA and subject; and main's latest CI result. It says so when it had to count by commit dates, or, without a publish time, from the commit that set the version. When nothing on main is unreleased it says \"Everything on main is released.\" An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead."
         dependsOn: []
         weight: 0
         allowFailure: false

@@ -86,9 +86,14 @@ the specification below was agreed before it was handed over.
 
 Spec: [where it was agreed](http://127.0.0.1:3002/requests/2a7d3a9b-7c99-4dc1-a826-535b2778307e), version 2, hash `95d72c99c94ecb99f9ccf645000afdbfee0cd3013c4ec268ea2b2919303d16fe`.
 
+Changed for a second request, kept in `spec/requests/b382c32a-44f4-4a34-997e-03cddb30f1f9/`: it adds the
+`status` method and replaces the first request's way of counting. Both answers now count what reached main
+after the registry's publish time (`extensions/models/_lib/release.ts`), not after the commit that set the
+version.
+
 ## Bounded purpose
 
-For a GitHub repository whose root manifest.yaml names a swamp extension, find the extension's latest published version and the newest commit on main that set it, and list what is on main after that commit and not yet released.
+For a GitHub repository whose root manifest.yaml names a swamp extension, list what reached main after the extension's latest version was published to the registry, and name the commit on main that set that version. Also report a repository's release status: main's and the registry's versions, visibility, main's latest CI run and publish job, open pull requests and issues, branches with commits not on main, and whether merged work is unreleased.
 
 ## Inputs (the run form)
 
@@ -100,13 +105,15 @@ None.
 
 ## Output
 
-One report for the repository: the extension name, its latest published version and the commit on main that set it (short SHA, date and subject); each merged PR on main after that commit, by number and title; each commit after it that belongs to no PR, by short SHA and subject; and main's latest CI result (passed or failed). When nothing is on main after the released commit it says "Everything on main is released." An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead.
+One report for the repository: the extension name, its latest published version, when it was published and the commit on main that set it (short SHA, date and subject), or that none did; a version on main newer than the registry's; each merged PR that reached main after the publish, by number and title; each other commit that did, by short SHA and subject; and main's latest CI result. It says so when it had to count by commit dates, or, without a publish time, from the commit that set the version. When nothing on main is unreleased it says "Everything on main is released." An extension never published, a repo with no manifest.yaml at the root, or one with several manifests, is reported as such instead. The `status` method gives the release status as one report: the version on main and the registry's latest version, visibility and publish time; whether merged work is unreleased, and how many merged PRs and other commits that is; main's latest CI run from a push, with its failed jobs and its publish job; the open pull requests and issues, with a count and the newest 10 of each; and the branches with commits not on main. A part that could not be read in time says so. With no manifest.yaml at the root of main it has no report, and the recipe answers "That repo has no extension manifest on main."
 
 ## Out of scope
 
 - Publishing, tagging or bumping versions
 - Repositories with several manifests or no manifest.yaml at the root (reported as not supported)
 - Comparing packed archive contents (a separate request)
+- Running tests: the answers report CI, they do not rerun checks
+- Repositories across a whole owner
 
 Anything on this list, or anything beyond the purpose above, needs a new
 spec. Do not add it here, and do not add permissions or secrets the
@@ -135,10 +142,16 @@ way.
 
 These phrases were agreed for this app:
 
-- "what is unreleased in puddle-works/puddleworks-factory": The published version and the commit that set it, then each merged PR and commit on main since, then main's latest CI result.
+- "what is unreleased in puddle-works/puddleworks-factory": The published version and the commit that set it, then each merged PR and commit that reached main since the publish, then main's latest CI result.
 - "unreleased changes in puddle-works/puddleworks-capture": The same for puddle-works/puddleworks-capture.
 
-`workflows/workflow-release-provenance-recipe.yaml` sends them to `run`. To finish it:
+And for the second request:
+
+- "release status of puddle-works/obsidian-task-scan"
+- "release status of mesgme/rave-swamp"
+
+`workflows/workflow-release-status-recipe.yaml` sends these to `status`.
+`workflows/workflow-release-provenance-recipe.yaml` sends the first two to `run`. To finish it:
 
 1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
    using fields of each item in `items`, like `{title}`, and make
