@@ -32,6 +32,7 @@ import { makeRealWeb, type Web } from "./_lib/registry.ts";
 import {
   anchorNote,
   countNote,
+  MAX_COMMITS,
   readRelease,
   type Release,
   releasedOf,
@@ -89,6 +90,7 @@ export const ReportSchema = z.object({
     "no-main",
     "version-not-on-main",
     "too-large",
+    "unknown",
   ]),
   extension: z.string().nullable(),
   version: z.string().nullable().describe("The latest published version."),
@@ -175,7 +177,8 @@ export const StatusReportSchema = z.object({
   ci: z.object({
     sha: z.string(),
     runs: z.array(z.object({ workflow: z.string(), result: z.string() })),
-    jobs: z.number().int(),
+    jobs: z.number().int().describe("How many jobs were read."),
+    allJobs: z.number().int(),
     failedJobs: z.array(JobSchema),
     publishJobs: z.array(JobSchema),
   }).nullable().describe(
@@ -189,6 +192,7 @@ export const StatusReportSchema = z.object({
     ),
     read: z.number().int(),
     total: z.number().int(),
+    uncompared: z.number().int(),
   }).nullable().describe("Branches with commits not on main."),
   text: z.string().describe("The answer as text, every line of it."),
 });
@@ -249,6 +253,11 @@ function reportText(r: Release): string {
   const from = r.countedBy === "version-commit" ? "that commit" : "the publish";
   const lines = r.since.map((i) => i.line);
   if (r.unread > 0) lines.push(`… and ${r.unread} more commits not read`);
+  if (r.maybeMore) {
+    lines.push(
+      `… and maybe more: only the newest ${MAX_COMMITS} commits were read`,
+    );
+  }
   const since = r.countedBy === null
     ? null
     : lines.length > 0
@@ -296,6 +305,8 @@ export async function runWith(
       ? "released"
       : released === "unknown" && r.countedBy === null
       ? (r.moreHistory ? "too-large" : "version-not-on-main")
+      : released === "unknown" && r.since.length === 0
+      ? "unknown"
       : "unreleased",
     extension: r.extension,
     version: r.version,

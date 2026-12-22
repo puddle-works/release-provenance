@@ -8,6 +8,7 @@
  */
 import type { Cli } from "./cli.ts";
 import { ghJson, graphql, repoQuery } from "./github.ts";
+import { oneLine } from "./provenance.ts";
 import { countNote, type Release, releasedOf, utc } from "./release.ts";
 
 /** The most pull requests, issues and branches the answer writes out. */
@@ -51,8 +52,10 @@ export interface PushCi {
   sha: string;
   /** Each workflow's run. */
   runs: WorkflowRun[];
-  /** How many jobs they have. */
+  /** How many jobs were read. */
   jobs: number;
+  /** How many jobs they have. */
+  allJobs: number;
   /** The jobs that failed. */
   failedJobs: JobResult[];
   /** The jobs whose name has the word publish. */
@@ -75,6 +78,8 @@ export interface Branches {
   read: number;
   /** How many there are, main included. */
   total: number;
+  /** How many of those read GitHub did not compare with main. */
+  uncompared: number;
 }
 
 const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
@@ -106,10 +111,6 @@ export function said(status: string, conclusion: string | null): string {
   }
 }
 
-/** Text from GitHub on one line, without control characters. */
-const oneLine = (text: string) =>
-  text.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").replace(/ {2,}/g, " ").trim();
-
 interface Run {
   id: number;
   name: string | null;
@@ -126,18 +127,24 @@ interface Job {
   conclusion: string | null;
 }
 
-/** Every job of a run's latest attempt. */
-async function jobsOf(cli: Cli, repo: string, id: number): Promise<Job[]> {
+/** The jobs of a run's latest attempt, and how many it has. */
+async function jobsOf(
+  cli: Cli,
+  repo: string,
+  id: number,
+): Promise<{ jobs: Job[]; total: number }> {
   const jobs: Job[] = [];
+  let total = 0;
   for (let page = 1; page <= JOB_PAGES; page++) {
     const got = await ghJson(cli, [
       "api",
       `repos/${repo}/actions/runs/${id}/jobs?per_page=100&page=${page}`,
     ]) as { total_count: number; jobs: Job[] };
     jobs.push(...got.jobs);
+    total = got.total_count;
     if (got.jobs.length === 0 || jobs.length >= got.total_count) break;
   }
-  return jobs;
+  return { jobs, total };
 }
 
 /**
@@ -161,9 +168,12 @@ export async function readCi(cli: Cli, repo: string): Promise<PushCi | null> {
     seen.add(r.workflow_id);
     return true;
   });
+  let allJobs = 0;
   const jobs = (await Promise.all(runs.map(async (r) => {
     const workflow = oneLine(r.name ?? "a workflow");
-    return (await jobsOf(cli, repo, r.id)).map((j) => ({
+    const read = await jobsOf(cli, repo, r.id);
+    allJobs += read.total;
+    return read.jobs.map((j) => ({
       workflow,
       name: oneLine(j.name),
       result: said(j.status, j.conclusion),
@@ -178,6 +188,7 @@ export async function readCi(cli: Cli, repo: string): Promise<PushCi | null> {
       result: said(r.status, r.conclusion),
     })),
     jobs: jobs.length,
+    allJobs,
     failedJobs: jobs.filter((j) => j.failed).map(plain),
     publishJobs: jobs.filter((j) => PUBLISH.test(j.name)).map(plain),
   };
@@ -243,6 +254,7 @@ export async function readBranches(
       .map((n) => ({ name: n.name, commits: n.compare!.behindBy })),
     read: refs.nodes.length,
     total: refs.totalCount,
+    uncompared: refs.nodes.filter((n) => !n.compare).length,
   };
 }
 
@@ -314,7 +326,7 @@ function releasedLine(r: Release): string {
       ...(r.unread > 0 ? [`${plural(r.unread, "commit")} not read`] : []),
     ].join(" and ") || "Nothing";
     parts.push(
-      `${count} ${
+      `${count}${r.maybeMore ? ", and maybe more," : ""} ${
         r.countedBy === "version-commit"
           ? "reached main after the commit that set the version."
           : "reached main after the publish."
@@ -330,12 +342,15 @@ function ciLines(ci: Extras["ci"], head: string): string[] {
   const label = "Main's latest CI run";
   if ("error" in ci) return [`${label}: ${unread(ci.error)}`];
   if (!ci.value) return ["Main has no CI run from a push."];
-  const { sha, runs, jobs, failedJobs, publishJobs } = ci.value;
+  const { sha, runs, jobs, allJobs, failedJobs, publishJobs } = ci.value;
   const of = sha === head
     ? sha.slice(0, 7)
     : `${sha.slice(0, 7)}, not main's newest commit ${head.slice(0, 7)}`;
   const failed = failedJobs.length > 0
     ? ` Failed jobs: ${failedJobs.map((j) => j.name).join(", ")}.`
+    : "";
+  const cut = allJobs > jobs
+    ? ` Only the first ${jobs} of ${allJobs} jobs were read.`
     : "";
   const publish = publishJobs.map((j) =>
     `${j.name} ${j.result}${
@@ -345,9 +360,13 @@ function ciLines(ci: Extras["ci"], head: string): string[] {
   return [
     `${label} (${of}): ${
       runs.map((r) => `${r.workflow} ${r.result}`).join(", ")
-    }.${failed}`,
+    }.${failed}${cut}`,
     `Publish job: ${
-      publish || (jobs === 0 ? "that run has no jobs" : "none in that run")
+      publish || (jobs === 0
+        ? "that run has no jobs"
+        : cut
+        ? "none among the jobs read"
+        : "none in that run")
     }.`,
   ];
 }
@@ -365,13 +384,16 @@ function listingLines(label: string, l: Listing): string[] {
 function branchLine(branches: Extras["branches"]): string {
   const label = "Branches with commits not on main";
   if ("error" in branches) return `${label}: ${unread(branches.error)}`;
-  const { items, read, total } = branches.value;
+  const { items, read, total, uncompared } = branches.value;
+  const odd = uncompared > 0
+    ? ` GitHub did not compare ${plural(uncompared, "branch", "branches")}.`
+    : "";
   const of = total > read ? ` of the first ${read} of ${total} branches` : "";
-  if (items.length === 0) return `${label}: none${of}.`;
+  if (items.length === 0) return `${label}: none${of}.${odd}`;
   const left = items.length - LISTED;
   return `${label}: ${items.length}${of} (${
     items.slice(0, LISTED).map((b) => b.name).join(", ")
-  }${left > 0 ? ` and ${left} more` : ""}).`;
+  }${left > 0 ? ` and ${left} more` : ""}).${odd}`;
 }
 
 /** The whole answer. */

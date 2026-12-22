@@ -152,6 +152,10 @@ export function ciLine(result: CiResult, sha: string): string {
   return `\nMain's latest CI result: ${said} (${short}).`;
 }
 
+/** Text from GitHub on one line, without control characters. */
+export const oneLine = (text: string): string =>
+  text.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").replace(/ {2,}/g, " ").trim();
+
 /** How main's version stands to the registry's. */
 export type VersionOrder = "same" | "newer" | "older" | "unknown";
 

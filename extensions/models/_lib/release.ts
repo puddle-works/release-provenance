@@ -17,6 +17,7 @@ import {
   type Item,
   laterItems,
   manifestFields,
+  oneLine,
   type VersionOrder,
 } from "./provenance.ts";
 import { lookUp, type Published, type Web } from "./registry.ts";
@@ -102,6 +103,8 @@ export interface Release {
   since: Item[];
   /** How many later commits were not read. */
   unread: number;
+  /** True when there may be later commits past the most that are read by date. */
+  maybeMore: boolean;
   /** Main's CI result. */
   ci: MainCi;
 }
@@ -110,6 +113,8 @@ export interface Release {
 interface Later {
   list: Array<{ sha: string; subject: string }>;
   total: number;
+  /** True when the list was cut with no count of the rest. */
+  maybeMore?: boolean;
 }
 
 const FIRST = repoQuery([
@@ -301,6 +306,7 @@ async function commitsDatedAfter(
 ): Promise<Later> {
   const at = Date.parse(publishedAt);
   const list: Later["list"] = [];
+  let maybeMore = true;
   for (let page = 1; page * 100 <= MAX_COMMITS; page++) {
     const got = await ghJson(cli, [
       "api",
@@ -315,9 +321,12 @@ async function commitsDatedAfter(
         list.push({ sha: c.sha, subject: subjectOf(c.commit.message) });
       }
     }
-    if (got.length < 100) break;
+    if (got.length < 100) {
+      maybeMore = false;
+      break;
+    }
   }
-  return { list, total: list.length };
+  return { list, total: list.length, maybeMore };
 }
 
 /** The commits that reached main after the publish, and how that was told. */
@@ -392,9 +401,10 @@ export async function readRelease(
       { ci, missing: true },
     );
   if (!r.manifest) return noManifest();
-  const { name: extension, version: mainVersion } = manifestFields(
+  const { name: extension, version: written } = manifestFields(
     r.manifest.text,
   );
+  const mainVersion = written && (oneLine(written) || null);
   if (!extension || !EXTENSION.test(extension)) {
     return end(
       "no-manifest",
@@ -511,6 +521,7 @@ export async function readRelease(
       ),
     ),
     unread: later.total - later.list.length,
+    maybeMore: later.maybeMore === true,
     ci,
   };
 }
@@ -519,7 +530,9 @@ export async function readRelease(
 export function releasedOf(r: Release): "yes" | "no" | "unknown" {
   if (r.order === "newer") return "no";
   if (r.countedBy === null) return "unknown";
-  if (r.since.length === 0 && r.unread === 0) return "yes";
+  if (r.since.length === 0 && r.unread === 0) {
+    return r.order === "unknown" ? "unknown" : "yes";
+  }
   return r.countedBy === "version-commit" ? "unknown" : "no";
 }
 
@@ -536,7 +549,7 @@ export function countNote(r: Release): string | null {
     case "record":
       return null;
     case "dates":
-      return "GitHub's record of pushes to main doesn't go back to the publish, so this went by commit dates and may miss a commit made before the publish but pushed after it.";
+      return "GitHub's record of pushes to main could not be read back to the publish, so this went by commit dates and may miss a commit made before the publish but pushed after it.";
     case "version-commit":
       return `${why}, so this counts from the commit that set the version${
         r.since.length > 0 || r.unread > 0

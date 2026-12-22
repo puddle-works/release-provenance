@@ -79,7 +79,7 @@ How they decide what is released:
   is not released. GitHub's record of pushes and merges to main says when work
   arrived, so commits that came after the one that set the version, but before
   the publish, count as released.
-- When that record doesn't go back to the publish, commit dates are used and
+- When that record can't be read back to the publish, commit dates are used and
   the answer says so. They miss a commit made before the publish but pushed
   after it.
 - When the registry gives no publish time, as for a private extension, the

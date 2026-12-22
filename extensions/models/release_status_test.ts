@@ -633,7 +633,7 @@ Deno.test("AC9: when the record stops short of the publish, commit dates are use
     early,
   ];
   const note =
-    "GitHub's record of pushes to main doesn't go back to the publish, so this went by commit dates and may miss a commit made before the publish but pushed after it.";
+    "GitHub's record of pushes to main could not be read back to the publish, so this went by commit dates and may miss a commit made before the publish but pushed after it.";
   for (
     const activity of [
       [moved("2026-12-03T10:00:00Z", sha("f"))],
@@ -812,4 +812,83 @@ Deno.test("the status method writes its own resource and leaves the other answer
   assertEquals(Object.keys(model.methods), ["run", "status"]);
   assertEquals(Object.keys(model.resources), ["result", "status"]);
   assertEquals(model.upgrades.at(-1)!.toVersion, model.version);
+});
+
+Deno.test("C1: over 1000 commits by date are cut, and both answers say there may be more", async () => {
+  const many: FakeCommit[] = Array.from({ length: 1500 }, (_, i) => ({
+    sha: (i + 1).toString(16).padStart(40, "0"),
+    subject: `Commit ${i}`,
+    date: "2026-12-02T10:00:00Z",
+  }));
+  const w = world({ activity: [], mainLog: many });
+  const u = await unreleased(w);
+  assertEquals(u.since.length, 1000);
+  assertStringIncludes(
+    u.text,
+    "… and maybe more: only the newest 1000 commits were read",
+  );
+  assertStringIncludes(
+    (await status(w)).text,
+    "1000 commits, and maybe more, reached main after the publish.",
+  );
+  const exact = world({ activity: [], mainLog: many.slice(0, 999) });
+  assert(!(await unreleased(exact)).text.includes("maybe more"));
+});
+
+Deno.test("C2: a version from manifest.yaml reaches both answers without control characters", async () => {
+  const w = released();
+  w.manifests[sha("c")] = manifest("2026.12.09.1\u001b[31m");
+  for (const r of [await status(w), await unreleased(w)]) {
+    assert(!r.text.includes("\u001b"), r.text);
+    assertEquals(r.mainVersion, "2026.12.09.1 [31m");
+  }
+});
+
+Deno.test("C4: a version that can't be compared is never everything released", async () => {
+  for (const v of ["2026.12.05.1-beta", ""]) {
+    const w = released();
+    w.manifests[sha("c")] = manifest(v);
+    const r = await status(w);
+    assertEquals(r.released, "unknown");
+    assertStringIncludes(
+      r.text,
+      "Released: can't tell. Main's version can't be compared with the registry's. Nothing reached main after the publish.",
+    );
+    const u = await unreleased(w);
+    assertEquals(u.status, "unknown");
+    assert(!u.text.includes("Everything on main is released."), u.text);
+    assertStringIncludes(u.text, "Nothing reached main after the publish.");
+  }
+});
+
+Deno.test("C5: jobs past the first 500, and a branch GitHub didn't compare, are said", async () => {
+  const w = released({ branches: [["work", 2]] });
+  const cli: Cli = async (p, a) => {
+    const res = await fakeCli(w, [])(p, a);
+    if (a[1]?.includes("/jobs?")) {
+      return {
+        ...res,
+        stdout: JSON.stringify({
+          total_count: 600,
+          jobs: Array.from({ length: 100 }, () => job("test", "success")),
+        }),
+      };
+    }
+    if (a.some((x) => x.includes("refs(refPrefix:"))) {
+      const body = JSON.parse(res.stdout);
+      body.data.repository.refs.nodes.push({ name: "odd", compare: null });
+      return { ...res, stdout: JSON.stringify(body) };
+    }
+    return res;
+  };
+  const [r] = await statusWith({ repo }, cli, fakeWeb(w));
+  assertStringIncludes(r.text, "Only the first 500 of 600 jobs were read.");
+  assertEquals(
+    line(r.text, "Publish job"),
+    "Publish job: none among the jobs read.",
+  );
+  assertEquals(
+    line(r.text, "Branches"),
+    "Branches with commits not on main: 1 (work). GitHub did not compare 1 branch.",
+  );
 });
