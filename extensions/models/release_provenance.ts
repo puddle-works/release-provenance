@@ -32,6 +32,7 @@ import { makeRealWeb, type Web } from "./_lib/registry.ts";
 import {
   anchorNote,
   countNote,
+  isCut,
   MAX_COMMITS,
   readRelease,
   type Release,
@@ -110,6 +111,9 @@ export const ReportSchema = z.object({
   since: z.array(SinceSchema).describe(
     "Newest first: each merged PR that reached main after the release, and each commit in no PR.",
   ),
+  truncated: z.boolean().optional().describe(
+    "True when there are, or may be, more commits than `since` was made from.",
+  ),
   ci: z.object({
     result: z.enum(["passed", "failed", "running", "none"]),
     sha: z.string(),
@@ -174,6 +178,9 @@ export const StatusReportSchema = z.object({
   publishedAt: z.string().nullable(),
   countedBy: CountedBySchema,
   since: z.array(SinceSchema),
+  truncated: z.boolean().describe(
+    "True when there are, or may be, more commits than `since` was made from.",
+  ),
   ci: z.object({
     sha: z.string(),
     runs: z.array(z.object({ workflow: z.string(), result: z.string() })),
@@ -294,6 +301,7 @@ export async function runWith(
       releasedCommit: null,
       releasePr: null,
       since: [],
+      truncated: false,
       ci: r.ci,
       text: `${repo}\n${r.message}`,
     };
@@ -316,6 +324,7 @@ export async function runWith(
     releasedCommit: r.releasedCommit,
     releasePr: r.releasePr,
     since: r.since,
+    truncated: isCut(r),
     ci: r.ci,
     text: reportText(r),
   };
@@ -368,6 +377,7 @@ export async function statusWith(
       publishedAt: null,
       countedBy: null,
       since: [],
+      truncated: false,
       ci: null,
       pullRequests: null,
       issues: null,
@@ -388,6 +398,7 @@ export async function statusWith(
     publishedAt: r.published.publishedAt,
     countedBy: r.countedBy,
     since: r.since,
+    truncated: isCut(r),
     ci: "value" in extras.ci ? extras.ci.value : null,
     pullRequests: open?.pullRequests ?? null,
     issues: open?.issues ?? null,

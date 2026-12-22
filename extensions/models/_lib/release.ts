@@ -449,7 +449,7 @@ export async function readRelease(
     return end(
       "several-manifests",
       `Not supported: main has ${manifests.length} manifest.yaml files (${
-        manifests.join(", ")
+        manifests.map(oneLine).join(", ")
       }).`,
       { ci },
     );
@@ -503,7 +503,7 @@ export async function readRelease(
         sha: anchor,
         shortSha: anchor.slice(0, 7),
         date: (anchorNode.committedDate ?? "").slice(0, 10),
-        subject: anchorNode.messageHeadline ?? "",
+        subject: oneLine(anchorNode.messageHeadline ?? ""),
       }
       : null,
     releasePr: releasePr?.number ?? null,
@@ -525,6 +525,9 @@ export async function readRelease(
     ci,
   };
 }
+
+/** Whether `since` was cut: there are, or may be, more commits than were read. */
+export const isCut = (r: Release): boolean => r.unread > 0 || r.maybeMore;
 
 /** Whether everything on main is released: `unknown` when it can't be told. */
 export function releasedOf(r: Release): "yes" | "no" | "unknown" {

@@ -102,11 +102,12 @@ export function laterItems(
   for (const c of commits) {
     const prs = mergedIntoMain(c.prs);
     if (prs.length === 0) {
+      const subject = oneLine(c.subject);
       items.push({
         kind: "commit",
-        line: `${c.sha.slice(0, 7)} ${c.subject}`,
+        line: `${c.sha.slice(0, 7)} ${subject}`,
         sha: c.sha,
-        subject: c.subject,
+        subject,
       });
       continue;
     }
@@ -114,11 +115,12 @@ export function laterItems(
     for (const p of prs) {
       if (seen.has(p.number)) continue;
       seen.add(p.number);
+      const title = oneLine(p.title);
       items.push({
         kind: "pr",
-        line: `#${p.number} ${p.title}`,
+        line: `#${p.number} ${title}`,
         number: p.number,
-        title: p.title,
+        title,
       });
     }
   }

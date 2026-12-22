@@ -7,11 +7,20 @@
         "AC1: work not released, a failed run and open work, the whole answer",
         "AC1: long lists are cut at 10 with how many are left",
         "visibility: public by the page, private when only the signed-in swamp finds it, unknown when the page fails",
-        "AC1 and AC10: every agreed phrase matches its own recipe and no other"
+        "AC1 and AC10: every agreed phrase matches its own recipe and no other",
+        "C1: over 1000 commits by date are cut, and both answers say there may be more",
+        "C2: a version from manifest.yaml reaches both answers without control characters",
+        "C4: a version that can't be compared is never everything released",
+        "C5: jobs past the first 500, and a branch GitHub didn't compare, are said"
       ],
       "manual": [
         {
-          "check": "Ran \"release status of puddle-works/obsidian-task-scan\" and the same for mesgme/rave-swamp through the recipe engine in a throwaway repo: every part answered, in 3.1 s and 4.3 s; CI, publish job, PRs and issues agreed with gh, and the 8 and 0 branches with the plan (rave-swamp's 8 also with a direct GraphQL read).",
+          "check": "Carried from round 1: Ran \"release status of puddle-works/obsidian-task-scan\" and the same for mesgme/rave-swamp through the recipe engine in a throwaway repo: every part answered, in 3.1 s and 4.3 s; CI, publish job, PRs and issues agreed with gh, and the 8 and 0 branches with the plan (rave-swamp's 8 also with a direct GraphQL read).",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
+          "check": "Round 2: ran status with swamp behavior run in a throwaway repo for puddle-works/obsidian-task-scan (2.7 s) and mesgme/rave-swamp. Every part answered: 0 and 8 branches; rave-swamp's CI commit and result, 1 open PR and 0 issues agreed with gh.",
           "by": "independent reviewer",
           "passed": true
         }
@@ -24,7 +33,8 @@
         "AC2: scheduled runs are ignored, and a run of an older commit says so",
         "AC2: every workflow pushed with the newest commit is read, and only its newest run",
         "AC2 and P9: a publish job reads as passed only when it succeeded",
-        "AC2: only the word publish makes a publish job"
+        "AC2: only the word publish makes a publish job",
+        "C5: jobs past the first 500, and a branch GitHub didn't compare, are said"
       ]
     },
     {
@@ -41,7 +51,7 @@
       ],
       "manual": [
         {
-          "check": "Ran the recipe for denoland/deno, which has no root manifest.yaml: it answered exactly \"That repo has no extension manifest on main.\"",
+          "check": "Carried from round 1: Ran the recipe for denoland/deno, which has no root manifest.yaml: it answered exactly \"That repo has no extension manifest on main.\"",
           "by": "independent reviewer",
           "passed": true
         }
@@ -55,7 +65,7 @@
       ],
       "manual": [
         {
-          "check": "Ran status for real: it stored the status resource in the throwaway repo's swamp data. The code has no file write, and its only subprocess calls are gh reads and swamp extension info.",
+          "check": "Carried from round 1: Ran status for real: it stored the status resource in the throwaway repo's swamp data. The code has no file write, and its only subprocess calls are gh reads and swamp extension info.",
           "by": "independent reviewer",
           "passed": true
         }
@@ -78,7 +88,12 @@
       ],
       "manual": [
         {
-          "check": "Ran \"what is unreleased in mesgme/rave-swamp\" for real: it said no commit on main set that version and listed the PRs that reached main since the publish.",
+          "check": "Carried from round 1: Ran \"what is unreleased in mesgme/rave-swamp\" for real: it said no commit on main set that version and listed the PRs that reached main since the publish.",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
+          "check": "Round 2: ran the run method for mesgme/rave-swamp: it said no commit on main set 2026.05.01.1 and listed the PRs since the publish.",
           "by": "independent reviewer",
           "passed": true
         }

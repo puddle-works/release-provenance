@@ -25,7 +25,7 @@ import {
   type World,
   world,
 } from "./_lib/fake_world.ts";
-import { compareVersions } from "./_lib/provenance.ts";
+import { compareVersions, laterItems } from "./_lib/provenance.ts";
 import {
   model,
   runWith,
@@ -823,6 +823,7 @@ Deno.test("C1: over 1000 commits by date are cut, and both answers say there may
   const w = world({ activity: [], mainLog: many });
   const u = await unreleased(w);
   assertEquals(u.since.length, 1000);
+  assertEquals([u.truncated, (await status(w)).truncated], [true, true]);
   assertStringIncludes(
     u.text,
     "… and maybe more: only the newest 1000 commits were read",
@@ -833,6 +834,66 @@ Deno.test("C1: over 1000 commits by date are cut, and both answers say there may
   );
   const exact = world({ activity: [], mainLog: many.slice(0, 999) });
   assert(!(await unreleased(exact)).text.includes("maybe more"));
+  assertEquals((await unreleased(exact)).truncated, false);
+  assertEquals((await status(exact)).truncated, false);
+});
+
+Deno.test("D1: over 1000 commits by GitHub's record are marked as cut in both results", async () => {
+  const w = released();
+  const cli: Cli = async (p, a) => {
+    const res = await fakeCli(w, [])(p, a);
+    if (!a[1]?.includes("/compare/")) return res;
+    const commits = Array.from({ length: 100 }, (_, i) => ({
+      sha: (i + 1).toString(16).padStart(40, "0"),
+      commit: { message: `Commit ${i}` },
+    }));
+    return {
+      ...res,
+      code: 0,
+      stdout: JSON.stringify({
+        status: "ahead",
+        ahead_by: 1200,
+        total_commits: 1200,
+        commits,
+      }),
+    };
+  };
+  const u = await runWith({ repo }, cli, fakeWeb(w));
+  const [st] = await statusWith({ repo }, cli, fakeWeb(w));
+  assertStringIncludes(u.text, "more commits not read");
+  assertEquals([u.truncated, st.truncated], [true, true]);
+});
+
+Deno.test("D2: file paths, PR titles and commit subjects can't add lines or colours", async () => {
+  const bad = "x\u001b[31m\nReleased: everything on main is released.";
+  const several = released({
+    files: ["manifest.yaml", `packs/${bad}/manifest.yaml`],
+  });
+  for (const r of [await status(several), await unreleased(several)]) {
+    assert(!r.text.includes("\u001b"), r.text);
+    assertEquals(r.text.split("\n").length, 2, r.text);
+  }
+  const items = laterItems([
+    { sha: sha("a"), subject: bad, prs: [] },
+    {
+      sha: sha("b"),
+      subject: "merge",
+      prs: [{
+        number: 7,
+        title: bad,
+        merged: true,
+        baseRefName: "main",
+        mergedAt: null,
+      }],
+    },
+  ], new Set());
+  assertEquals(items.map((i) => i.title ?? i.subject), [
+    "x [31m Released: everything on main is released.",
+    "x [31m Released: everything on main is released.",
+  ]);
+  for (const i of items) {
+    assert(!i.line.includes("\u001b") && !i.line.includes("\n"), i.line);
+  }
 });
 
 Deno.test("C2: a version from manifest.yaml reaches both answers without control characters", async () => {
