@@ -11,7 +11,9 @@
         "C1: over 1000 commits by date are cut, and both answers say there may be more",
         "C2: a version from manifest.yaml reaches both answers without control characters",
         "C4: a version that can't be compared is never everything released",
-        "C5: jobs past the first 500, and a branch GitHub didn't compare, are said"
+        "C5: jobs past the first 500, and a branch GitHub didn't compare, are said",
+        "D1: over 1000 commits by GitHub's record are marked as cut in both results",
+        "D2: file paths, PR titles and commit subjects can't add lines or colours"
       ],
       "manual": [
         {
@@ -21,6 +23,11 @@
         },
         {
           "check": "Round 2: ran status with swamp behavior run in a throwaway repo for puddle-works/obsidian-task-scan (2.7 s) and mesgme/rave-swamp. Every part answered: 0 and 8 branches; rave-swamp's CI commit and result, 1 open PR and 0 issues agreed with gh.",
+          "by": "independent reviewer",
+          "passed": true
+        },
+        {
+          "check": "Round 3: ran status for real in a throwaway repo: puddle-works/obsidian-task-scan (2.6 s) and mesgme/rave-swamp (3.9 s). Every part answered, with 0 and 8 branches; rave-swamp's CI commit and failed result and its 1 open PR agreed with gh. truncated was false in both. Copies of all three workflows also ran without error.",
           "by": "independent reviewer",
           "passed": true
         }
@@ -96,6 +103,11 @@
           "check": "Round 2: ran the run method for mesgme/rave-swamp: it said no commit on main set 2026.05.01.1 and listed the PRs since the publish.",
           "by": "independent reviewer",
           "passed": true
+        },
+        {
+          "check": "Round 3: ran the run method for mesgme/rave-swamp: it said no commit on main set 2026.05.01.1 and listed the 19 PRs since the publish.",
+          "by": "independent reviewer",
+          "passed": true
         }
       ]
     },
@@ -122,6 +134,13 @@
         "AC1 and AC10: every agreed phrase matches its own recipe and no other",
         "recipe: both agreed phrases match and pass the repo",
         "AC3: with nothing after the released commit the answer is \"Everything on main is released.\""
+      ],
+      "manual": [
+        {
+          "check": "Round 3: ran a copy of the README's workflow for puddle-works/puddleworks-factory: it answered \"Everything on main is released.\"",
+          "by": "independent reviewer",
+          "passed": true
+        }
       ]
     }
   ]

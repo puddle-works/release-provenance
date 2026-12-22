@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/release-provenance",
+  "version": "2026.12.22.1",
+  "reviewedAt": "2026-12-22T18:31:26Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Carried from round 1. No token is read, passed or stored; gh and swamp use their own sign-in and the registry GETs send none. No new setting or secret."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "Carried from round 1. No logging, as in the published version; nothing sensitive can be logged. Degraded reads are said in the answer."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Carried from round 2; the change adds no error path. Needed reads throw before writeResource, and a record that can't be read falls back to commit dates and says so."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "Judged again. 74 tests pass. With each fix undone on a copy, its test failed: either half of the cut test, raw file paths, raw PR titles, raw commit subjects. Only the cleaning of the released commit's subject has no test (E2)."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Carried from round 1. Read-only against GitHub and the registry; each run writes one resource version, after all reads."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Judged again. Truncation check passes: both reports now write truncated. With made-up data it was false for 0 to 999 commits by date and up to 1000 by GitHub's record, and true for 1000 or more by date, 1001 and 1200 by record, and 1200 from the version's commit. Jobs, open work and branches carry their totals."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from round 1. Timers are cleared; programs still running at the limit are killed; public page fetches abort at 4 s."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Judged again. No home path or personal address in the code, workflows, manifest or README; the new tests use made-up data."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Judged again. Both reports parsed under strict versions of their schemas in every trial. truncated is optional in run's report, and a result in the old shape still parses. status is a new resource, so requiring it there breaks nothing."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 1. Both resources set lifetime infinite and garbageCollection 20."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 1. Two read-only reports; there is no managed resource."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "na",
+      "note": "Carried from round 1. No mutating method."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 1. run writes only result/result and status only status/status."
+    },
+    {
+      "id": "data-access",
+      "verdict": "na",
+      "note": "Carried from round 1. Neither method reads stored data back."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "pass",
+      "note": "Judged again for the new field. It is optional in run's result, so the no-op upgrade to 2026.12.22.1 still holds; global arguments are unchanged and empty."
+    }
+  ]
+}
