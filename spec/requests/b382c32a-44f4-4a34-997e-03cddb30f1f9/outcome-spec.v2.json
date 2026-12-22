@@ -1,0 +1,127 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "b382c32a-44f4-4a34-997e-03cddb30f1f9",
+    "title": "Extension repo release status and health",
+    "initialDescription": "",
+    "currentProcess": "",
+    "url": "http://127.0.0.1:3002/requests/b382c32a-44f4-4a34-997e-03cddb30f1f9"
+  },
+  "specification": {
+    "version": 2,
+    "problemStatement": "To know whether an extension repo's merged work was actually released, I check its published and registry version, main's CI and publish job, open PRs and issues and unmerged branches by hand with gh run list, gh run view logs, swamp extension version and info, and the GitHub tools. It takes several tools per repo and it is easy to miss a failed publish job.",
+    "desiredOutcome": "A new version of @puddleworks/release-provenance with a second read-only method and recipe that for one extension repo report the manifest version on main, the registry's latest version and visibility, the outcome of main's latest CI run and publish job, open PRs and issues, unmerged branches, and whether main has work that is merged but not released. The recipe answers \"release status of puddle-works/obsidian-task-scan\" without calling a model. The same release corrects the extension's existing answer, \"what is unreleased in OWNER/REPO\", which today can list commits that were already published. Both answers use one rule: what reached main after the registry's publish time is not released.",
+    "scope": {
+      "in": [
+        "One GitHub repo with a manifest.yaml for a swamp extension at the root of main, such as puddle-works/obsidian-task-scan or mesgme/rave-swamp",
+        "The version in manifest.yaml on main and the registry's latest version and visibility for the extension it names",
+        "main's latest CI run from a push (not a scheduled run): status, conclusion, head SHA, and each job's conclusion, with the publish job's outcome called out, or that the run has no publish job. A publish job that passed may have been a dry run, so whether work is released is decided from the registry, never from that job",
+        "Counts and lists of open PRs and open issues, and branches with commits not on main",
+        "Whether main has work that is not released: always yes when main's version is newer than the registry's; otherwise yes when commits reached main after the registry published its latest version",
+        "When a commit reached main is taken from GitHub's record of pushes and merges to main. Where that record does not go back to the publish, the commit's own date is used and the answer says so. Known limit of the date: a commit made before the publish but pushed after it is missed",
+        "When the registry gives no publish time (as for a private extension): the answer says so and counts from the newest commit on main that set the published version, saying that some of those commits may already be released. When no commit on main set that version either, it says it can't tell. A newer version on main is still reported as not released",
+        "The existing answer \"what is unreleased in OWNER/REPO\" uses the same rule. This replaces the rule request #153 agreed, which counted from the commit on main that set the published version. That commit is still named when there is one; when there is none, the answer says so and still lists what reached main after the publish. The rest of that answer, its phrases and its empty answer stay as they are"
+      ],
+      "out": [
+        "Running tests: the answer reports CI, it does not rerun checks",
+        "Releasing or republishing (#96)",
+        "Registry name availability and collective scorecards (#128, #106)",
+        "Repos across a whole owner (#100)",
+        "Repos with several manifest.yaml files (reported as not supported, as today)",
+        "Comparing the published files with main's"
+      ]
+    },
+    "constraints": [
+      "Read-only: it changes nothing but its own swamp data",
+      "Answered without calling any model",
+      "Uses the caller's existing GitHub and registry sign-in, and may read the registry's public pages without one; credentials are never recorded"
+    ],
+    "assumptions": [
+      "The caller's gh sign-in can read the repo, including private ones"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"release status of puddle-works/obsidian-task-scan\", it answers main's manifest version, the registry's latest version and visibility, main's latest CI conclusion and publish job outcome, open PR and issue counts, unmerged branches, and whether merged work is unreleased"
+      },
+      {
+        "id": "AC2",
+        "text": "When main's publish job failed, the answer says so and names the failing job; when main's latest CI run has no publish job, it says that"
+      },
+      {
+        "id": "AC3",
+        "text": "When the manifest version on main is newer than the registry's latest version, the answer says merged work is not released"
+      },
+      {
+        "id": "AC4",
+        "text": "A repo without a manifest.yaml on main is answered \"That repo has no extension manifest on main.\""
+      },
+      {
+        "id": "AC5",
+        "text": "It writes nothing outside swamp data"
+      },
+      {
+        "id": "AC6",
+        "text": "When main and the registry have the same version, only commits that reached main after the publish time count as not released: commits after the one that set the version but on main before the publish are not listed, in either answer"
+      },
+      {
+        "id": "AC7",
+        "text": "Asked \"what is unreleased in mesgme/rave-swamp\", where no commit on main set the published version, it lists what reached main after that version was published, and says no commit on main set it"
+      },
+      {
+        "id": "AC8",
+        "text": "When the registry gives no publish time, both answers say so, count from the commit that set the published version and say some of those commits may already be released; with no such commit, they say it can't be told"
+      },
+      {
+        "id": "AC9",
+        "text": "When GitHub's record of pushes does not go back to the publish, the answer says it went by commit dates and may miss a commit made before the publish but pushed after it"
+      },
+      {
+        "id": "AC10",
+        "text": "\"what is unreleased in\" and \"unreleased changes in\" still answer, with \"Everything on main is released.\" when nothing is unreleased"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "release status of puddle-works/obsidian-task-scan",
+          "answer": "For @puddleworks/obsidian-task-scan: version on main and on the registry, visibility, main's latest CI and publish job outcome, open PRs and issues, unmerged branches, and whether merged work is unreleased."
+        },
+        {
+          "phrase": "release status of mesgme/rave-swamp",
+          "answer": "The same for mesgme/rave-swamp: main and registry versions, CI and publish job, open PRs and issues, unmerged branches and unreleased work."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "That repo has no extension manifest on main.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    },
+    "changeSummary": "Built as a new version of release-provenance instead of a new extension; unreleased work counts from the registry's publish time, and the existing answer is corrected to the same rule."
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-12-22T17:57:34.741Z",
+    "specHash": "70770abc7e2d85832ca9e1072b5267d6da8fc146256e7c63fd6ffcb9dda7c447"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T17:57:34.741Z"
+}
